@@ -1,5 +1,5 @@
 // ==========================================
-// RUMAH GADANG AI - HOME INDEX.HTML
+// RUMAH GADANG AI - HOME INDEX.HTML (VERSI CEPAT: FEED BERTAHAP)
 // ==========================================
 export const HOME_HTML = `<!DOCTYPE html>
 <html><head>
@@ -10,7 +10,6 @@ export const HOME_HTML = `<!DOCTYPE html>
 <link rel="canonical" href="https://rumahgadang-ai.my.id/">
 <meta name="description" content="Komunitas Minangkabau - Rumah Gadang AI, tempat dunsanak berbagi cerita">
 
-<!-- ✅ SCHEMA ORGANIZATION UNTUK LOGO DI GOOGLE SEARCH -->
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -47,7 +46,7 @@ body{background:#000;color:#fff;font-family:system-ui,sans-serif}
 .post-email{font-size:11px;color:#00ff88;margin-left:4px;pointer-events:none}
 .post-time{font-size:11px;color:#777;margin-left:6px}
 .post-text{margin-top:7px;font-size:14.5px;line-height:1.55;color:#f0f0f0;white-space:pre-wrap;word-break:break-word}
-.post-img{margin-top:11px;border-radius:12px;overflow:hidden;border:1.5px solid #222}
+.post-img{margin-top:11px;border-radius:12px;overflow:hidden;border:1.5px solid #222;min-height:120px;background:#111}
 .post-img img{width:100%;display:block}
 .like-bar{margin-top:11px;display:flex;gap:8px}
 .btn-like{background:#161616;border:1px solid #2a2a2a;color:#ddd;padding:8px 16px;border-radius:22px;font-size:13px;cursor:pointer;font-weight:700}
@@ -58,6 +57,8 @@ body{background:#000;color:#fff;font-family:system-ui,sans-serif}
 .bot a.on{color:#00ff88}
 .bot a span{font-size:10px;display:block;margin-top:2px;font-weight:700}
 .empty{text-align:center;padding:50px 20px;color:#666}
+.skel{margin:12px 10px;height:110px;border-radius:16px;background:linear-gradient(90deg,#0c0c0c 25%,#171717 50%,#0c0c0c 75%);background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{from{background-position:200% 0}to{background-position:-200% 0}}
 #komenSheet{display:none;position:fixed;inset:0;z-index:999;background:rgba(0,0,0,0.7)}
 #komenSheet.show{display:block}
 .komen-panel{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:525px;background:#121212;border-top-left-radius:18px;border-top-right-radius:18px;max-height:85vh;display:flex;flex-direction:column;border-top:2.5px solid #00ff88;animation:slideUp .3s ease}
@@ -100,7 +101,7 @@ body{background:#000;color:#fff;font-family:system-ui,sans-serif}
 <button class=btnKirim onclick="addTulis()">KIRIM</button>
 <input type=file id=fileIn accept="image/*" style="display:none">
 </div>
-<div id=homeFeed><div class=empty>Tunggu sanak...</div></div>
+<div id=homeFeed><div class=skel></div><div class=skel></div><div class=skel></div></div>
 </div>
 <div class="bot">
   <a href="/home" class="on">🏠<br><span style="font-size:10px">Home</span></a>
@@ -129,17 +130,19 @@ if(location.pathname.toLowerCase()==='/home' || location.pathname.toLowerCase()=
 
 const LOGO_FALLBACK="https://raw.githubusercontent.com/Defarel/Rumah-gadang-AI/main/icon.png";
 const ADMIN_EMAILS=["admin@rumahgadang-ai.my.id","naura@rumahgadang-ai.my.id","defarel@rumahgadang-ai.my.id"];
+const PAGE_SIZE=8;
 let selectedImg=""; let activeTulisId=""; let activeKomen=[]; let mode="komentar"; let activeParent=null;
+let feedOffset=0, feedLoading=false, feedDone=false;
+
 function getEmail(){let e=(localStorage.getItem('rg_email')||"").toLowerCase().trim(); if(e && !e.includes('@')) e=e+'@rumahgadang-ai.my.id'; return e;}
 function getName(){return localStorage.getItem('rg_name')|| (getEmail()?getEmail().split('@')[0]:'Dunsanak');}
 function getAvatar(){return localStorage.getItem('rg_avatar')||LOGO_FALLBACK;}
 function isAdmin(){return ADMIN_EMAILS.includes(getEmail());}
 function clearImg(){selectedImg="";document.getElementById('preview').style.display='none';document.getElementById('prevImg').src="";document.getElementById('fileIn').value="";}
 
-// ✅ FIX: Fungsi openProfil mengarah ke /akun?profil=email dengan benar
-function openProfil(email){ 
-  if(!email) return; 
-  location.href='/akun?profil='+encodeURIComponent(email.toLowerCase().trim()); 
+function openProfil(email){
+  if(!email) return;
+  location.href='/akun?profil='+encodeURIComponent(email.toLowerCase().trim());
 }
 
 document.getElementById('fileIn').addEventListener('change',function(e){
@@ -165,10 +168,24 @@ document.getElementById('fileIn').addEventListener('change',function(e){
 function fmtTime(t){let diff=Date.now()-Number(t); if(diff<60000) return "baru"; if(diff<3600000) return Math.floor(diff/60000)+" mnt lalu"; if(diff<86400000) return Math.floor(diff/3600000)+" jam lalu"; if(diff<2592000000) return Math.floor(diff/86400000)+" hr lalu"; if(diff<31536000000) return Math.floor(diff/2592000000)+" bln lalu"; return Math.floor(diff/31536000000)+" thn lalu"; }
 function fmtTimeFull(t){let d=new Date(Number(t)||Date.now()); return d.toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});}
 
+// ---- LIKE: update tombol langsung, tanpa reload feed ----
 async function likeTulis(id){
   const email=getEmail(); if(!email){ alert("Login dulu Bos!"); location.href="/akun"; return; }
-  await fetch("/api/tulis/like",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:String(id),email:email})});
-  loadTulis();
+  const btn=document.getElementById('like-btn-'+id);
+  if(btn){
+    let n=parseInt(btn.innerText.replace(/\\D/g,''))||0;
+    let liked=btn.classList.toggle('liked');
+    btn.innerText='❤️ '+Math.max(0,n+(liked?1:-1));
+  }
+  try{
+    await fetch("/api/tulis/like",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:String(id),email:email})});
+  }catch(e){}
+}
+
+function updateKomenBtn(){
+  if(!activeTulisId) return;
+  const b=document.getElementById('komen-btn-'+activeTulisId);
+  if(b) b.innerText='💬 Komen '+activeKomen.length;
 }
 
 function openKomen(id){
@@ -181,11 +198,13 @@ function openKomen(id){
 function closeKomen(){ document.getElementById('komenSheet').classList.remove('show'); activeTulisId=""; mode="komentar"; activeParent=null; }
 function showKomentar(){ mode="komentar"; activeParent=null; renderKomentar(); }
 
-async function loadKomen(id){
+async function fetchKomen(){
   const me=getEmail();
-  let r=await fetch("/api/tulis/komen?id="+id+"&me="+encodeURIComponent(me)+"&t="+Date.now(),{cache:'no-store'});
-  activeKomen=await r.json(); renderKomentar();
+  let r=await fetch("/api/tulis/komen?id="+activeTulisId+"&me="+encodeURIComponent(me)+"&t="+Date.now(),{cache:'no-store'});
+  activeKomen=await r.json();
+  updateKomenBtn();
 }
+async function loadKomen(id){ await fetchKomen(); renderKomentar(); }
 
 function renderKomentar(){
   let parents=activeKomen.filter(k=>!k.parent_id||k.parent_id===""||k.parent_id==="null");
@@ -242,8 +261,7 @@ function handleBalas(komenId, name){
 async function loveKomen(komen_id){
   const email=getEmail(); if(!email){ alert("Login dulu Bos!"); return; }
   await fetch("/api/tulis/komen/like",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({komen_id:String(komen_id),email:email})});
-  const me=getEmail(); let r=await fetch("/api/tulis/komen?id="+activeTulisId+"&me="+encodeURIComponent(me)+"&t="+Date.now(),{cache:'no-store'});
-  activeKomen=await r.json();
+  await fetchKomen();
   if(mode==="komentar") renderKomentar(); else renderBalasan(activeParent.id);
 }
 
@@ -253,12 +271,9 @@ async function hapusKomen(komen_id){
   let res=await fetch("/api/tulis/komen/delete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:komen_id,email:email})});
   let j=await res.json().catch(()=>({ok:false}));
   if(!j.ok){ alert(j.error||"Gagal hapus"); return; }
-  const me=getEmail();
-  let r=await fetch("/api/tulis/komen?id="+activeTulisId+"&me="+encodeURIComponent(me)+"&t="+Date.now(),{cache:'no-store'});
-  activeKomen=await r.json();
+  await fetchKomen();
   if(mode==="komentar") renderKomentar();
   else { if(activeParent && String(activeParent.id)===String(komen_id)) showKomentar(); else renderBalasan(activeParent.id); }
-  loadTulis();
 }
 
 async function sendKomen(){
@@ -266,24 +281,54 @@ async function sendKomen(){
   const email=getEmail(); if(!email){ alert("Login dulu Bos!"); location.href="/akun"; return; }
   input.value=""; let parent_id=mode==="balasan"&&activeParent?String(activeParent.id):"";
   await fetch("/api/tulis/komen",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:String(activeTulisId),email:email,text:text,name:getName(),picture:getAvatar(),parent_id:parent_id})});
-  const me=getEmail(); let r=await fetch("/api/tulis/komen?id="+activeTulisId+"&me="+encodeURIComponent(me)+"&t="+Date.now(),{cache:'no-store'});
-  activeKomen=await r.json();
+  await fetchKomen();
   if(mode==="komentar") renderKomentar(); else renderBalasan(activeParent.id);
-  loadTulis();
 }
 document.getElementById('kInput').addEventListener('keydown',e=>{ if(e.key==='Enter') sendKomen(); });
 
-async function loadTulis(){
- try{
-  const me=getEmail(); if(me) document.getElementById('btnLoginTop').innerText=me.split('@')[0].toUpperCase().slice(0,8);
-  let r=await fetch('/api/tulis?me='+encodeURIComponent(me)+'&t='+Date.now(),{cache:'no-store'}); 
-  let d=await r.json(); let list=Array.isArray(d)?d:(d.results||[]);
-  let h=document.getElementById('homeFeed'); if(!list.length){h.innerHTML='<div class=empty>Belum ada tulisan Bos</div>';return;} let admin=isAdmin();
-  h.innerHTML=list.map(x=>{
-   let text=x.text||x.isi||x.judul||''; let img=x.tulisImg||x.img||''; let name=x.name||(x.email||'').split('@')[0]||'Dunsanak'; let email=x.user_email||x.email||''; let pic=x.picture||LOGO_FALLBACK; let time=x.time||x.created_at||Date.now(); let likedClass=x.isLiked?" liked":"";
-   return '<div class=post id="post-'+x.id+'"><img class=post-av src="'+pic+'" onclick="openProfil(\\''+email+'\\')" onerror="this.src=\\''+LOGO_FALLBACK+'\\'"><div class=post-body><div><span class=post-name onclick="openProfil(\\''+email+'\\')">'+name+'</span><span class=post-email>'+email+'</span><span class=post-time> • '+fmtTimeFull(time)+'</span></div><div class=post-text>'+text.replace(/</g,'&lt;')+'</div>'+(img?'<div class=post-img><img src="'+img+'" loading=lazy></div>':'')+'<div class=like-bar><button id="like-btn-'+x.id+'" class="btn-like'+likedClass+'" onclick="likeTulis(\\''+x.id+'\\')">❤️ '+(x.likes||0)+'</button><button class=btn-like onclick="openKomen(\\''+x.id+'\\')">💬 Komen '+(x.komen_count||0)+'</button>'+(admin?'<button class=del onclick="hapusPost('+x.id+')">HAPUS</button>':'')+'</div></div></div>';
-  }).join('');
- }catch(e){document.getElementById('homeFeed').innerHTML='<div class=empty>Error: '+e.message+'</div>';}
+// ---- FEED BERTAHAP: 8 postingan dulu, sisanya otomatis saat scroll ----
+function renderPost(x){
+  let text=x.text||x.isi||x.judul||'';
+  let name=x.name||(x.email||'').split('@')[0]||'Dunsanak';
+  let email=x.user_email||x.email||'';
+  let pic=x.picture||LOGO_FALLBACK;
+  let time=x.time||x.created_at||Date.now();
+  let likedClass=x.isLiked?" liked":"";
+  let img='';
+  if(x.has_img) img='<div class=post-img><img src="/api/tulis/img?id='+x.id+'" loading=lazy decoding=async></div>';
+  else if(x.tulisImg||x.img) img='<div class=post-img><img src="'+(x.tulisImg||x.img)+'" loading=lazy decoding=async></div>';
+  return '<div class=post id="post-'+x.id+'"><img class=post-av src="'+pic+'" loading=lazy onclick="openProfil(\\''+email+'\\')" onerror="this.src=\\''+LOGO_FALLBACK+'\\'"><div class=post-body><div><span class=post-name onclick="openProfil(\\''+email+'\\')">'+name+'</span><span class=post-email>'+email+'</span><span class=post-time> • '+fmtTimeFull(time)+'</span></div><div class=post-text>'+text.replace(/</g,'&lt;')+'</div>'+img+'<div class=like-bar><button id="like-btn-'+x.id+'" class="btn-like'+likedClass+'" onclick="likeTulis(\\''+x.id+'\\')">❤️ '+(x.likes||0)+'</button><button id="komen-btn-'+x.id+'" class=btn-like onclick="openKomen(\\''+x.id+'\\')">💬 Komen '+(x.komen_count||0)+'</button>'+(isAdmin()?'<button class=del onclick="hapusPost('+x.id+')">HAPUS</button>':'')+'</div></div></div>';
+}
+
+const feedObserver=new IntersectionObserver(es=>{
+  if(es[0].isIntersecting && !feedDone && !feedLoading) loadTulis(false);
+},{rootMargin:'500px'});
+
+async function loadTulis(reset=true){
+  if(feedLoading) return; feedLoading=true;
+  const me=getEmail();
+  if(me) document.getElementById('btnLoginTop').innerText=me.split('@')[0].toUpperCase().slice(0,8);
+  const h=document.getElementById('homeFeed');
+  if(reset){feedOffset=0;feedDone=false;}
+  try{
+    let r=await fetch('/api/tulis?limit='+PAGE_SIZE+'&offset='+feedOffset+'&me='+encodeURIComponent(me));
+    let d=await r.json(); let list=Array.isArray(d)?d:(d.results||[]);
+    // jaga-jaga kalau server lama belum paginasi: potong di sini
+    if(list.length>PAGE_SIZE) list=list.slice(0,PAGE_SIZE);
+    if(reset) h.innerHTML='';
+    let old=document.getElementById('feedSentinel'); if(old) old.remove();
+    if(!list.length && reset){ h.innerHTML='<div class=empty>Belum ada tulisan Bos</div>'; feedDone=true; feedLoading=false; return; }
+    h.insertAdjacentHTML('beforeend',list.map(renderPost).join(''));
+    feedOffset+=list.length;
+    if(list.length<PAGE_SIZE){ feedDone=true; }
+    else{
+      h.insertAdjacentHTML('beforeend','<div id=feedSentinel class=skel></div>');
+      feedObserver.observe(document.getElementById('feedSentinel'));
+    }
+  }catch(e){
+    if(reset) h.innerHTML='<div class=empty>Error: '+e.message+'</div>';
+  }
+  feedLoading=false;
 }
 
 async function addTulis(){
@@ -294,12 +339,17 @@ async function addTulis(){
   let payload={text:txt,email:email,user_email:email,name:getName(),picture:getAvatar(),tulisImg:selectedImg,isi:txt,img:selectedImg};
   let r=await fetch('/api/tulis/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   let j=await r.json(); if(j.ok===false)throw new Error(j.error||'Gagal');
-  document.getElementById('tulisIn').value='';clearImg();await loadTulis();
+  document.getElementById('tulisIn').value='';clearImg();
+  feedLoading=false; await loadTulis(true);
  }catch(e){alert("Gagal Bos: "+e.message);}
  btn.innerText="KIRIM";btn.disabled=false;
 }
 
-async function hapusPost(id){if(!confirm("Hapus Bos?"))return;await fetch('/api/tulis/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id})});location.reload();}
+async function hapusPost(id){
+  if(!confirm("Hapus Bos?"))return;
+  await fetch('/api/tulis/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id})});
+  let el=document.getElementById('post-'+id); if(el) el.remove();
+}
 loadTulis();
 <\/script></body></html>
 `;

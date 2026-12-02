@@ -294,11 +294,11 @@ async function loadVoices(){
 }
 
 let av = {
-  scene:null, camera:null, renderer:null, model:null, pivot:null,
+  scene:null, camera:null, renderer:null, model:null,
   raf:0, rendererSiap:false, modelMuat:false, modelSiap:false,
   mouthMeshes:[], jawBone:null, headBone:null,
-  focusTarget:new THREE.Vector3(0, 1.35, 0),
-  focusCamPos:new THREE.Vector3(0, 1.38, 1.35)
+  focusTarget:new THREE.Vector3(0, 1.32, 0),
+  focusCamPos:new THREE.Vector3(0, 1.34, 1.45)
 };
 let lagiNgomongAvatar = false;
 
@@ -326,18 +326,67 @@ function kalibrasiSetengahBadan(){
   box.getSize(size);
   box.getCenter(center);
 
-  // Fokus dari setengah badan (sekitar 48% tinggi model) ke atas sampai ubun-ubun (100% tinggi)
-  const yBawah = box.min.y + size.y * 0.46;
+  const yBawah = box.min.y + size.y * 0.45;
   const yAtas = box.max.y + size.y * 0.06;
   const yTengah = (yBawah + yAtas) * 0.5;
   const tinggiFokus = Math.max(0.45, yAtas - yBawah);
 
   const fovRad = (av.camera ? av.camera.fov : 35) * Math.PI / 180;
-  const jarak = (tinggiFokus * 0.62) / Math.tan(fovRad / 2);
+  const jarak = (tinggiFokus * 0.65) / Math.tan(fovRad / 2);
 
   av.focusTarget.set(center.x, yTengah, center.z);
-  av.focusCamPos.set(center.x, yTengah + tinggiFokus * 0.05, center.z + Math.max(0.75, jarak));
+  av.focusCamPos.set(center.x, yTengah + tinggiFokus * 0.04, center.z + Math.max(0.8, jarak));
   aturKameraSetengahBadan();
+}
+
+function turuninTanganAvatar(model){
+  const rightUpper = [];
+  const leftUpper = [];
+  const rightFore = [];
+  const leftFore = [];
+
+  model.traverse((o)=>{
+    if(!o.isBone) return;
+    const raw = o.name || '';
+    const n = raw.toLowerCase();
+    const isRight = /(^|[^a-z])(r|right|kanan)([^a-z]|$)/i.test(raw) || n.includes('right') || n.includes('_r') || n.includes('.r');
+    const isLeft = /(^|[^a-z])(l|left|kiri)([^a-z]|$)/i.test(raw) || n.includes('left') || n.includes('_l') || n.includes('.l');
+    const isFore = n.includes('fore') || n.includes('lowerarm') || n.includes('elbow') || n.includes('hand');
+    const isArm = n.includes('arm') || n.includes('shoulder') || n.includes('clavicle');
+
+    if(!isArm) return;
+    if(isFore){
+      if(isRight) rightFore.push(o);
+      else if(isLeft) leftFore.push(o);
+    } else {
+      if(isRight) rightUpper.push(o);
+      else if(isLeft) leftUpper.push(o);
+    }
+  });
+
+  // Turunkan lengan atas dari posisi T-pose / terangkat ke samping badan
+  rightUpper.forEach((b)=>{
+    b.rotation.x = 0.25;
+    b.rotation.y = 0;
+    b.rotation.z = -1.15;
+  });
+  leftUpper.forEach((b)=>{
+    b.rotation.x = 0.25;
+    b.rotation.y = 0;
+    b.rotation.z = 1.15;
+  });
+
+  // Tekuk sedikit lengan bawah ke depan agar natural
+  rightFore.forEach((b)=>{
+    b.rotation.x = -0.35;
+    b.rotation.y = 0;
+    b.rotation.z = -0.15;
+  });
+  leftFore.forEach((b)=>{
+    b.rotation.x = -0.35;
+    b.rotation.y = 0;
+    b.rotation.z = 0.15;
+  });
 }
 
 function initRenderer(box){
@@ -391,18 +440,17 @@ function muatModelAvatar(){
         const n = (o.name || '').toLowerCase();
         if(!av.jawBone && (n.includes('jaw') || n.includes('chin') || n.includes('mouth'))) av.jawBone = o;
         if(!av.headBone && (n.includes('head') || n.includes('neck'))) av.headBone = o;
-        if((n.includes('upperarm') || n.includes('shoulder') || (n.includes('rightarm') && !n.includes('fore'))) && n.includes('right')) o.rotation.set(0,0,-2.35);
-        if((n.includes('upperarm') || n.includes('shoulder') || (n.includes('leftarm') && !n.includes('fore'))) && n.includes('left')) o.rotation.set(0,0,2.35);
-        if(n.includes('fore')) o.rotation.set(-0.35,0,0);
       }
       if(o.isMesh && o.morphTargetDictionary && o.morphTargetInfluences){
         const keys = Object.keys(o.morphTargetDictionary);
-        if(keys.length > 0){
+        // Hanya ambil mesh yang punya blendshape mulut/rahang agar tidak memicu morph wajah ganda
+        if(keys.some(k => /(jaw|mouth|viseme|lip|aa|oh|ee|open)/i.test(k))){
           av.mouthMeshes.push(o);
         }
       }
     });
 
+    turuninTanganAvatar(av.model);
     av.scene.add(av.model);
     kalibrasiSetengahBadan();
     av.modelSiap = true;
@@ -415,16 +463,17 @@ function muatModelAvatar(){
 }
 
 function terapkanGerakMulut(buka){
-  const polaMulut = /(jaw|mouth|viseme|lip|aa|oh|ee|smile|open|vowel)/i;
+  // Hanya gerakkan morph target khusus buka mulut/rahang agar wajah tidak dobel
+  const polaMulut = /^(jawopen|mouthopen|mouth_open|jaw_open|viseme_aa|viseme_a|viseme_o|viseme_e|a|aa)$/i;
   av.mouthMeshes.forEach((m)=>{
     const dict = m.morphTargetDictionary;
     const inf = m.morphTargetInfluences;
     if(!dict || !inf) return;
     for(let k in dict){
       const idx = dict[k];
-      if(polaMulut.test(k)){
-        if(/viseme_o|oh|round/i.test(k)) inf[idx] = buka * 0.45;
-        else if(/viseme_e|ee|smile/i.test(k)) inf[idx] = buka * 0.25;
+      if(polaMulut.test(k.trim())){
+        if(/viseme_o|oh/i.test(k)) inf[idx] = buka * 0.4;
+        else if(/viseme_e|ee/i.test(k)) inf[idx] = buka * 0.25;
         else inf[idx] = buka;
       }
     }
@@ -432,13 +481,12 @@ function terapkanGerakMulut(buka){
 }
 
 function resetGerakMulut(){
-  const polaMulut = /(jaw|mouth|viseme|lip|aa|oh|ee|smile|open|vowel)/i;
   av.mouthMeshes.forEach((m)=>{
     const dict = m.morphTargetDictionary;
     const inf = m.morphTargetInfluences;
     if(!dict || !inf) return;
     for(let k in dict){
-      if(polaMulut.test(k)) inf[dict[k]] = 0;
+      inf[dict[k]] = 0;
     }
   });
 }
@@ -448,33 +496,32 @@ function loopAvatar(){
   if(av.model && av.scene && av.camera){
     const t = Date.now();
     if(lagiNgomongAvatar){
-      // Ritme bicara alami (suku kata + jeda napas)
-      const ritme = Math.max(0, Math.sin(t * 0.016)) * 0.65 + Math.max(0, Math.sin(t * 0.037 + 1.1)) * 0.35;
-      const jeda = (Math.sin(t * 0.0042) > -0.78) ? 1 : 0.12;
+      const ritme = Math.max(0, Math.sin(t * 0.015)) * 0.65 + Math.max(0, Math.sin(t * 0.035 + 1.1)) * 0.35;
+      const jeda = (Math.sin(t * 0.004) > -0.75) ? 1 : 0.1;
       const buka = Math.min(1, ritme * jeda);
 
       terapkanGerakMulut(buka);
       if(av.jawBone){
-        av.jawBone.rotation.x = buka * 0.32;
+        av.jawBone.rotation.x = buka * 0.25;
       }
       if(av.headBone){
-        av.headBone.rotation.x = Math.sin(t * 0.008) * 0.055 + buka * 0.03;
-        av.headBone.rotation.y = Math.sin(t * 0.0045) * 0.09;
+        av.headBone.rotation.x = Math.sin(t * 0.007) * 0.035 + buka * 0.02;
+        av.headBone.rotation.y = Math.sin(t * 0.004) * 0.06;
       }
-      // Gerakan tubuh bagian atas biar tetap kelihatan hidup & kayak ngomong walau tanpa morph/jaw
-      av.model.position.y = Math.abs(Math.sin(t * 0.011)) * 0.012;
-      av.model.rotation.x = Math.sin(t * 0.007) * 0.025;
-      av.model.rotation.y = Math.sin(t * 0.0035) * 0.11;
+      // Tetap jaga posisi Y/X model stabil agar tidak ada efek wajah/leher dobel
+      av.model.position.y = 0;
+      av.model.rotation.x = 0;
+      av.model.rotation.y = Math.sin(t * 0.003) * 0.07;
     } else {
       resetGerakMulut();
       if(av.jawBone) av.jawBone.rotation.x = 0;
       if(av.headBone){
-        av.headBone.rotation.x = Math.sin(t * 0.0018) * 0.02;
-        av.headBone.rotation.y = Math.sin(t * 0.0012) * 0.05;
+        av.headBone.rotation.x = Math.sin(t * 0.0018) * 0.015;
+        av.headBone.rotation.y = Math.sin(t * 0.0012) * 0.04;
       }
-      av.model.position.y = Math.sin(t * 0.002) * 0.005;
+      av.model.position.y = 0;
       av.model.rotation.x = 0;
-      av.model.rotation.y = Math.sin(t * 0.0012) * 0.08;
+      av.model.rotation.y = Math.sin(t * 0.0012) * 0.06;
     }
   }
   if(av.renderer && av.scene && av.camera) av.renderer.render(av.scene, av.camera);

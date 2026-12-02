@@ -293,8 +293,8 @@ function initRenderer(box){
   const w = (box && box.clientWidth) ? box.clientWidth : 320;
   av.scene = new THREE.Scene();
   av.camera = new THREE.PerspectiveCamera(35, w/h, 0.1, 100);
-  av.camera.position.set(0, 1.45, 1.15);
-av.camera.lookAt(0, 1.32, 0);
+  av.camera.position.set(0, 1.0, 1.9);
+av.camera.lookAt(0, 1.0, 0);
   av.renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
   av.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   av.renderer.setSize(w, h);
@@ -379,7 +379,7 @@ function munculinAvatar(){
   if(!box) return;
   setLabelAvatar('● Uni RG - Lagi Dengerin...');
   if(!initRenderer(box)) return;
-  if(av.camera){ av.camera.position.set(0, 1.45, 1.15); av.camera.lookAt(0, 1.32, 0);}
+  if(av.camera){ av.camera.position.set(0, 1.0, 1.9); av.camera.lookAt(0, 1.0, 0);}
   muatModelAvatar();
   if(!av.raf) loopAvatar();
   const rp = document.getElementById('robotPanel');

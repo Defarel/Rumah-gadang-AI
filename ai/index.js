@@ -1,7 +1,7 @@
-// file: ./ai/index.js - SEMUA MENU PINDAH KE ROBOT, BOS
-// Musik OFF dulu. Robot di bawah kanan. Otomatis: diem -> AI balas.
-// Tombol robot = logo_RG_asisten.png, Bos
-// OTOMATIS BICARA: default ON, orang tanya -> AI balas langsung pakai suara
+// file: ./ai/index.js - versi perbaikan (layout bubble, suara, avatar, anti-injeksi)
+// Avatar dari HF: https://huggingface.co/spaces/Defarel/Rumah-Gadang-AI/resolve/main/Avatar_chatai.glb
+// CATATAN: file ini adalah template literal. Jangan pakai backtick atau dollar-kurung-kurawal di dalam HTML/JS,
+// dan tulis backslash sebagai dua backslash.
 export const AI_HTML = `<!DOCTYPE html>
 <html><head>
 <meta charset="utf-8">
@@ -11,7 +11,7 @@ export const AI_HTML = `<!DOCTYPE html>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-#app{max-width:520px;margin:0 auto;background:#000;height:100vh;position:relative;overflow:hidden;border-left:2px solid #00ff88;border-right:2px solid #00ff88;box-shadow:0 0 12px rgba(0,255,136,0.6);display:flex;flex-direction:column}
+#app{max-width:520px;margin:0 auto;background:#000;height:100vh;height:100dvh;position:relative;overflow:hidden;border-left:2px solid #00ff88;border-right:2px solid #00ff88;box-shadow:0 0 12px rgba(0,255,136,0.6);display:flex;flex-direction:column}
 .bg-container{position:absolute;top:0;left:0;width:100%;height:100%;z-index:1}
 .bg-container img{width:100%;height:100%;object-fit:cover;display:block}
 .overlay-dark{position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.45);z-index:2}
@@ -19,8 +19,8 @@ body{background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Se
 .app-title{font-size:18px;font-weight:900;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,0.8)}
 .chat-container{position:relative;z-index:5;flex:1;overflow-y:auto;padding:70px 16px 170px 16px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
 .chat-bubble{max-width:85%;padding:12px 16px;border-radius:18px;font-size:14px;line-height:1.4;word-wrap:break-word;backdrop-filter:blur(6px);white-space:pre-wrap}
-.chat-bubble.user{align-self:flex-end;background:rgba(0,255,136,0.85);color:#000;font-weight:600;border-bottom-right-radius:4px;box-shadow:0 0 10px rgba(0,255,136,0.4)}
-.chat-bubble.ai{align-self:flex-start;background:rgba(20,20,20,0.85);color:#fff;border:1px solid #00ff88;border-bottom-left-radius:4px;box-shadow:0 0 10px rgba(0,0,0,0.6)}
+.chat-bubble.user{background:rgba(0,255,136,0.85);color:#000;font-weight:600;border-bottom-right-radius:4px;box-shadow:0 0 10px rgba(0,255,136,0.4)}
+.chat-bubble.ai{background:rgba(20,20,20,0.85);color:#fff;border:1px solid #00ff88;border-bottom-left-radius:4px;box-shadow:0 0 10px rgba(0,0,0,0.6)}
 .chat-bubble.ai.error{border-color:#ff4444;background:rgba(40,10,10,0.9)}
 .chat-bubble.ai img{max-width:100%;border-radius:12px;margin-top:8px;display:block;cursor:zoom-in}
 .chat-bubble.ai a{color:#00ff88}
@@ -34,16 +34,17 @@ body{background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Se
 .chat-input::placeholder{color:#aaa}
 .btn-kirim{background:#00ff88;color:#000;border:none;padding:0 20px;border-radius:16px;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 0 10px rgba(0,255,136,0.6);display:grid;place-items:center}
 .btn-kirim:disabled{background:#555;color:#888;cursor:not-allowed;box-shadow:none}
-/* ROBOT ASISTEN - DI ATAS KIRIM, KANAN BAWAH, BOS - UDAH PAKE LOGO RG ASISTEN, BOS */
 #robotBtn{position:absolute;bottom:215px;right:16px;width:68px;height:68px;border-radius:50%;background:#fff;border:3px solid #00ff88;cursor:pointer;z-index:20;box-shadow:0 0 18px rgba(0,255,136,.9);display:grid;place-items:center;overflow:hidden;padding:0}
 #robotBtn img{width:100%;height:100%;object-fit:cover;display:block}
 #robotBtn.aktif{border-color:#ff4444;animation:blink 1s infinite}
 @keyframes blink{50%{opacity:.7}}
 #robotDot{position:absolute;top:-4px;right:-4px;width:16px;height:16px;border-radius:50%;background:#00ff88;border:2px solid #000;display:none}
 #robotDot.on{display:block}
-/* PANEL MENU ROBOT */
-#robotPanel{position:absolute;bottom:255px;right:16px;left:16px;max-height:calc(100vh - 290px);overflow-y:auto;background:rgba(10,10,10,.97);border:2px solid #00ff88;border-radius:20px;padding:16px;z-index:30;display:none;box-shadow:0 0 20px rgba(0,255,136,.5)}
+#robotPanel{position:absolute;bottom:255px;right:16px;left:16px;max-height:calc(100vh - 290px);max-height:calc(100dvh - 290px);overflow-y:auto;background:rgba(10,10,10,.97);border:2px solid #00ff88;border-radius:20px;padding:16px;z-index:30;display:none;box-shadow:0 0 20px rgba(0,255,136,.5)}
 #robotPanel.open{display:block}
+#avatarBox{width:100%; height:260px; background:#000; border:2px solid #00ff88; border-radius:16px; display:none; overflow:hidden; margin-bottom:10px; position:relative}
+#avatarBox canvas{width:100%!important; height:100%!important; display:block}
+#avatarLabel{position:absolute; top:8px; left:10px; font-size:11px; background:rgba(0,0,0,.6); padding:4px 10px; border-radius:20px; border:1px solid #00ff88; color:#00ff88; font-weight:700; z-index:2}
 .rp-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .rp-head b{font-size:16px}
 .rp-close{background:#222;color:#fff;border:1px solid #555;width:32px;height:32px;border-radius:50%;font-size:16px;cursor:pointer}
@@ -58,7 +59,6 @@ body{background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Se
 .rp-mode{display:flex;gap:8px}
 .rp-mode button{background:#222;color:#fff;border:1px solid #555;padding:9px 14px;border-radius:20px;font-size:13px;font-weight:900;cursor:pointer}
 .rp-mode button.on{background:#00ff88;color:#000;border-color:#00ff88}
-/* MODE PILIH PESAN - BULATAN CEKLIS DI KANAN */
 #pilihTop{position:absolute;top:0;left:0;width:100%;padding:16px;display:none;grid-template-columns:80px 1fr 80px;align-items:center;z-index:40;background:rgba(0,0,0,.92);border-bottom:1px solid #00ff88}
 #pilihTop b{text-align:center;font-size:16px}
 #pilihTop button{background:none;border:none;color:#00ff88;font-size:15px;font-weight:900;cursor:pointer;text-align:left}
@@ -69,9 +69,13 @@ body{background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Se
 .mode-pilih #pilihBar{display:block}
 .mode-pilih .bottom-chat-bar,.mode-pilih #robotBtn,.mode-pilih #robotPanel{display:none!important}
 .mode-pilih .chat-bubble *{pointer-events:none}
-.pilih-row{display:flex;align-items:center;gap:10px;width:100%;cursor:pointer}
-.pilih-col{flex:1;min-width:0;display:flex;flex-direction:column}
-.pilih-circle{width:28px;height:28px;border-radius:50%;border:2px solid #fff;flex-shrink:0;display:grid;place-items:center;font-size:16px;font-weight:900;color:#000;background:rgba(0,0,0,.4)}
+.mode-pilih .chat-bubble{max-width:calc(100% - 40px)}
+.pilih-row{display:flex;align-items:center;gap:10px;width:100%}
+.pilih-row.user-row{justify-content:flex-end}
+.pilih-row.ai-row{justify-content:flex-start}
+.mode-pilih .pilih-row{cursor:pointer}
+.pilih-circle{display:none;width:28px;height:28px;border-radius:50%;border:2px solid #fff;flex-shrink:0;place-items:center;font-size:16px;font-weight:900;color:#000;background:rgba(0,0,0,.4)}
+.mode-pilih .pilih-circle{display:grid}
 .pilih-row.dipilih .pilih-circle{background:#00ff88;border-color:#00ff88}
 .rp-big{width:100%;background:#00ff88;color:#000;border:none;padding:14px;border-radius:16px;font-size:15px;font-weight:900;cursor:pointer;margin-top:12px}
 .rp-big.stop{background:#ff4444;color:#fff}
@@ -94,7 +98,7 @@ body{background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Se
 </head>
 <body>
 <div id="app">
-  <audio id="bgMusic" src="https://raw.githubusercontent.com/Defarel/Rumah-gadang-AI/19966ec207201871dcc41fb70cbe82365d42d07d/ai/RumahGadangV1.m4a" loop></audio>
+  <audio id="bgMusic" src="https://raw.githubusercontent.com/Defarel/Rumah-gadang-AI/19966ec207201871dcc41fb70cbe82365d42d07d/ai/RumahGadangV1.m4a" loop preload="none"></audio>
   <audio id="voiceAudio" style="display:none"></audio>
   <div class="bg-container">
     <img src="https://raw.githubusercontent.com/Defarel/Rumah-gadang-AI/b1cf285a7cc7b1fb782a1de136685f108adec877/ai/RumahGadangAI1.jpg" alt="Rumah Gadang AI Background">
@@ -102,30 +106,23 @@ body{background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Se
   </div>
   <div class="top-bar"><div class="app-title">Rumah Gadang AI</div></div>
   <div class="chat-container" id="chatBox"></div>
-
-  <!-- ROBOT ASISTEN, BOS - UDAH PAKE LOGO RG ASISTEN, BUKAN UNGU LAGI, BOS -->
   <button id="robotBtn" onclick="toggleRobotPanel()"><img src="https://raw.githubusercontent.com/Defarel/Rumah-gadang-AI/main/aset/logo_RG_asisten.png" alt="RG Asisten"><span id="robotDot"></span></button>
-
-  <!-- MENU DALAM ROBOT, BOS. SEMUA FOLDER PINDAH KE SINI, BOS -->
   <div id="robotPanel">
     <img class="rp-logo" src="https://raw.githubusercontent.com/Defarel/Rumah-gadang-AI/main/aset/logo_RG_asisten.png" alt="RG Asisten">
     <div class="rp-head"><b>Asisten Rumah Gadang</b><button class="rp-close" onclick="toggleRobotPanel()">✕</button></div>
-
+    <div id="avatarBox"><div id="avatarLabel">● Uni RG - Lagi Dengerin...</div></div>
     <div class="rp-row">
       <span>🎵 RG Musik<small>Lagu OFF dulu. Klik ON baru bunyi.</small></span>
       <button class="rp-toggle" id="musikToggle" onclick="toggleMusikPanel()">OFF</button>
     </div>
-
     <div class="rp-row">
       <span>🔊 Otomatis Bicara<small>AI langsung jawab pakai suara.</small></span>
       <button class="rp-toggle on" id="autoToggle" onclick="toggleAutoSpeak()">ON</button>
     </div>
-
     <div class="rp-row">
       <span>🎙️ Nama Suara</span>
       <select class="rp-select" id="voiceSelect"><option value="21m00Tcm4TlvDq8ikWAM">Loading...</option></select>
     </div>
-
     <div class="rp-row">
       <span>🗣️ Mode Bicara<small>Otomatis: diem 1,5 dtk -> AI balas.<br>Manual: klik bicara / klik berhenti.</small></span>
       <div class="rp-mode">
@@ -133,25 +130,20 @@ body{background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Se
         <button id="modeManualBtn" onclick="setMode('manual')">Manual</button>
       </div>
     </div>
-
     <div class="rp-row">
       <span>🗑️ Hapus Chat<small>Pilih pesan, lalu hapus.</small></span>
       <button class="rp-toggle" onclick="mulaiPilih()">Pilih</button>
     </div>
-
     <button class="rp-big" id="bicaraBigBtn" onclick="klikBicaraUtama()">🎤 Klik Bicara</button>
     <div class="rp-status" id="rpStatus">Robot siap. Otomatis Bicara ON. Pilih mode, lalu Klik Bicara.</div>
   </div>
-
   <div id="pilihTop"><button onclick="keluarPilih()">Batal</button><b>Pilih Pesan</b><span></span></div>
   <div id="pilihBar"><button id="pilihHapusBtn" onclick="hapusTerpilih()" disabled>Hapus</button></div>
-
   <div class="bottom-chat-bar">
     <input type="text" id="userInput" class="chat-input" placeholder="Tanya atau gambarkan sesuatu..." onkeypress="handleKeyPress(event)">
     <button class="btn-kirim" id="sendBtn" onclick="handleSend()">⬆️</button>
   </div>
 </div>
-
 <div id="lightbox">
   <div class="lb-top">
     <div class="lb-title" id="lbTitle">Gambar dari Admin</div>
@@ -163,7 +155,6 @@ body{background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Se
   <div class="lb-body" onclick="tutupGambar()"><img id="lbImg" src="" alt="Gambar full" onclick="event.stopPropagation()"></div>
   <div class="lb-hint">rumah gadang AI</div>
 </div>
-
 <div class="bot">
   <a href="/">🏠<br><span style="font-size:10px">Home</span></a>
   <a href="/foto">🖼️<br><span style="font-size:10px">Foto</span></a>
@@ -172,23 +163,28 @@ body{background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Se
   <a href="/ai" class="on">🤖<br><span style="font-size:10px">AI</span></a>
   <a href="/akun">👤<br><span style="font-size:10px">Akun</span></a>
 </div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 const audio = document.getElementById('bgMusic');
 const voiceAudio = document.getElementById('voiceAudio');
+const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
 let sedangKirim = false;
 let gambarAktif = '';
 let judulAktif = 'Gambar dari Admin';
 let lightboxKebuka = false;
-
-// === STATE ROBOT, BOS ===
-let autoSpeak = true; // DEFAULT ON: orang tanya -> AI balas langsung bersuara
+let autoSpeak = true;
 let modeBicara = 'otomatis';
 let musikOn = false;
 let sedangBicara = false;
 let sedangNgomongAI = false;
+let sedangBicaraModeAktif = false;
 let mediaRecorder = null;
 let rekamanChunks = [];
-let audioCtx = null, analyser = null, micStream = null, silenceTimer = null, rafId = null;
+let modeStop = 'kirim'; // kirim | buang | ulang
+let audioCtx = null, analyser = null, micStream = null, rafId = null;
+let pilihAktif = false;
+let audioTerbuka = false;
 
 document.addEventListener('DOMContentLoaded', () => {
   loadVoices();
@@ -197,9 +193,17 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function setStatus(t){ document.getElementById('rpStatus').textContent = t; }
+function toggleRobotPanel(){ document.getElementById('robotPanel').classList.toggle('open'); }
 
-function toggleRobotPanel(){
-  document.getElementById('robotPanel').classList.toggle('open');
+// Buka kunci autoplay (iOS/Safari) lewat gesture user pertama
+function bukaKunciAudio(){
+  if(audioTerbuka) return;
+  audioTerbuka = true;
+  try{
+    voiceAudio.src = SILENT_WAV;
+    const p = voiceAudio.play();
+    if(p && p.catch) p.catch(()=>{});
+  }catch(e){}
 }
 
 function toggleMusikPanel(){
@@ -207,10 +211,9 @@ function toggleMusikPanel(){
   const btn = document.getElementById('musikToggle');
   btn.textContent = musikOn ? 'ON' : 'OFF';
   btn.classList.toggle('on', musikOn);
-  if(musikOn){ audio.play().catch(()=>{}); setStatus('🎵 Musik ON.'); }
+  if(musikOn){ if(!sedangNgomongAI) audio.play().catch(()=>{}); setStatus('🎵 Musik ON.'); }
   else { audio.pause(); setStatus('🎵 Musik OFF.'); }
 }
-
 function toggleAutoSpeak(){
   autoSpeak = !autoSpeak;
   const btn = document.getElementById('autoToggle');
@@ -218,20 +221,17 @@ function toggleAutoSpeak(){
   btn.classList.toggle('on', autoSpeak);
   setStatus(autoSpeak ? '🔊 Otomatis Bicara ON. AI akan jawab pakai suara.' : '🔊 Otomatis Bicara OFF.');
 }
-
 function setMode(m){
   modeBicara = m;
   document.getElementById('modeOtomatisBtn').classList.toggle('on', m==='otomatis');
   document.getElementById('modeManualBtn').classList.toggle('on', m==='manual');
   setStatus(m==='otomatis' ? 'Mode Otomatis: ngomong aja, diem -> AI balas.' : 'Mode Manual: Klik Bicara, ngomong, Klik Berhenti.');
-  if(sedangBicara) stopRekam(false);
+  if(sedangBicara) stopRekam('buang');
 }
-
 function getVoiceId(){
   const sel = document.getElementById('voiceSelect');
   return sel ? sel.value : '21m00Tcm4TlvDq8ikWAM';
 }
-
 async function loadVoices(){
   const sel = document.getElementById('voiceSelect');
   const namaBaru = {
@@ -267,13 +267,118 @@ async function loadVoices(){
   }
 }
 
+// ===================== AVATAR 3D =====================
+let av = { scene:null, camera:null, renderer:null, model:null, raf:0, rendererSiap:false, modelMuat:false, modelSiap:false };
+let lagiNgomongAvatar = false;
+
+function setLabelAvatar(t){ const l = document.getElementById('avatarLabel'); if(l) l.textContent = t; }
+
+function initRenderer(box){
+  if(av.rendererSiap) return true;
+  if(typeof THREE === 'undefined' || !THREE.GLTFLoader){ setLabelAvatar('● Avatar gagal dimuat'); return false; }
+  av.scene = new THREE.Scene();
+  av.camera = new THREE.PerspectiveCamera(35, box.clientWidth/260, 0.1, 100);
+  av.camera.position.set(0, 0.1, 2.4);
+  av.renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+  av.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  av.renderer.setSize(box.clientWidth, 260);
+  box.appendChild(av.renderer.domElement);
+  av.scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+  const lampu = new THREE.DirectionalLight(0xffffff, 1.2);
+  lampu.position.set(1,2,3); av.scene.add(lampu);
+  av.rendererSiap = true;
+  return true;
+}
+
+function muatModelAvatar(){
+  if(av.modelMuat || av.modelSiap) return;
+  av.modelMuat = true;
+  const loader = new THREE.GLTFLoader();
+  fetch('https://huggingface.co/spaces/Defarel/Rumah-Gadang-AI/resolve/main/Avatar_chatai.glb')
+    .then(r => { if(!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+    .then(buf => {
+      const blobUrl = URL.createObjectURL(new Blob([buf]));
+      loader.load(blobUrl, function(gltf){
+        URL.revokeObjectURL(blobUrl);
+        av.model = gltf.scene;
+        av.model.scale.set(1.5, 1.5, 1.5);
+        av.model.position.y = -0.5;
+        av.scene.add(av.model);
+        av.modelSiap = true; av.modelMuat = false;
+      }, undefined, function(){
+        URL.revokeObjectURL(blobUrl);
+        av.modelMuat = false;
+        setLabelAvatar('● Avatar gagal dimuat');
+      });
+    })
+    .catch(() => { av.modelMuat = false; setLabelAvatar('● Avatar gagal dimuat'); });
+}
+
+function loopAvatar(){
+  av.raf = requestAnimationFrame(loopAvatar);
+  if(av.model){
+    const t = Date.now();
+    if(lagiNgomongAvatar){
+      av.model.rotation.y = Math.sin(t*0.003) * 0.12;
+      av.model.position.y = -0.5 + Math.abs(Math.sin(t*0.012)) * 0.04;
+    } else {
+      av.model.rotation.y = Math.sin(t*0.001) * 0.15;
+      av.model.position.y = -0.5;
+    }
+  }
+  av.renderer.render(av.scene, av.camera);
+}
+
+function munculinAvatar(){
+  const box = document.getElementById('avatarBox');
+  if(!box) return;
+  box.style.display = 'block';
+  setLabelAvatar('● Uni RG - Lagi Dengerin...');
+  if(!initRenderer(box)) return;
+  muatModelAvatar();
+  if(!av.raf) loopAvatar();
+}
+function sembunyiinAvatar(){
+  const box = document.getElementById('avatarBox');
+  if(box) box.style.display = 'none';
+  lagiNgomongAvatar = false;
+  if(av.raf){ cancelAnimationFrame(av.raf); av.raf = 0; }
+}
+window.addEventListener('resize', () => {
+  const box = document.getElementById('avatarBox');
+  if(av.rendererSiap && box && box.clientWidth){
+    av.renderer.setSize(box.clientWidth, 260);
+    av.camera.aspect = box.clientWidth/260;
+    av.camera.updateProjectionMatrix();
+  }
+});
+
+// ===================== SUARA KELUAR (TTS) =====================
+let ttsUrlAktif = null;
+function akhiriNgomong(btn){
+  sedangNgomongAI = false;
+  lagiNgomongAvatar = false;
+  if(sedangBicaraModeAktif) setLabelAvatar('● Uni RG - Lagi Dengerin...');
+  if(musikOn) audio.play().catch(()=>{});
+  if(btn){ btn.disabled = false; btn.classList.remove('playing'); btn.textContent = '🔊 Dengarkan'; }
+  if(ttsUrlAktif){ URL.revokeObjectURL(ttsUrlAktif); ttsUrlAktif = null; }
+}
+function lanjutDengar(){
+  if(modeBicara==='otomatis' && sedangBicaraModeAktif){
+    setTimeout(()=>{ if(sedangBicaraModeAktif && !sedangBicara && !sedangNgomongAI && !sedangKirim) startRekam(); }, 400);
+  }
+}
 async function ngomong(teks, btn){
   if(!teks) return;
-  const musikJalan = !audio.paused;
-  if(musikJalan) audio.pause();
+  // hentikan suara sebelumnya
+  try{ voiceAudio.pause(); voiceAudio.onended = null; voiceAudio.onerror = null; }catch(e){}
+  if(ttsUrlAktif){ URL.revokeObjectURL(ttsUrlAktif); ttsUrlAktif = null; }
+  if(!audio.paused) audio.pause();
   try{
     if(btn){ btn.disabled = true; btn.classList.add('playing'); btn.textContent = '⏸️ Lagi Ngomong...'; }
     sedangNgomongAI = true;
+    lagiNgomongAvatar = true;
+    setLabelAvatar('● Uni RG - Lagi Ngomong...');
     const res = await fetch('/api/voice', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -281,28 +386,21 @@ async function ngomong(teks, btn){
     });
     if(!res.ok) throw new Error('Voice gagal Bos');
     const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    voiceAudio.src = url;
+    ttsUrlAktif = URL.createObjectURL(blob);
+    voiceAudio.src = ttsUrlAktif;
+    voiceAudio.onended = ()=>{ akhiriNgomong(btn); lanjutDengar(); };
+    voiceAudio.onerror = ()=>{ akhiriNgomong(btn); lanjutDengar(); };
     await voiceAudio.play();
-    voiceAudio.onended = ()=>{
-      sedangNgomongAI = false;
-      if(musikJalan && musikOn) audio.play().catch(()=>{});
-      if(btn){ btn.disabled = false; btn.classList.remove('playing'); btn.textContent = '🔊 Dengarkan'; }
-      URL.revokeObjectURL(url);
-      if(modeBicara==='otomatis' && sedangBicaraModeAktif){
-        setTimeout(()=>{ if(sedangBicaraModeAktif) startRekam(); }, 300);
-      }
-    };
   }catch(e){
-    sedangNgomongAI = false;
-    if(musikJalan && musikOn) audio.play().catch(()=>{});
-    if(btn){ btn.disabled = false; btn.classList.remove('playing'); btn.textContent = '🔊 Dengarkan'; }
+    akhiriNgomong(btn);
+    setStatus('Suara gagal diputar: ' + (e.message || 'autoplay diblokir'));
+    lanjutDengar();
   }
 }
 
-let sedangBicaraModeAktif = false;
-
+// ===================== SUARA MASUK (STT) =====================
 function klikBicaraUtama(){
+  bukaKunciAudio();
   const big = document.getElementById('bicaraBigBtn');
   if(sedangBicaraModeAktif){
     sedangBicaraModeAktif = false;
@@ -310,8 +408,12 @@ function klikBicaraUtama(){
     big.classList.remove('stop');
     document.getElementById('robotBtn').classList.remove('aktif');
     document.getElementById('robotDot').classList.remove('on');
-    stopRekam(false);
-    setStatus('Bicara OFF. Robot berhenti dengerin.');
+    sembunyiinAvatar();
+    // Manual: klik berhenti = kirim rekaman. Otomatis: klik OFF = batal.
+    stopRekam(modeBicara==='manual' ? 'kirim' : 'buang');
+    try{ voiceAudio.pause(); }catch(e){}
+    if(sedangNgomongAI) akhiriNgomong(null);
+    setStatus(modeBicara==='manual' ? 'Bicara berhenti. Merekam dikirim ke AI.' : 'Bicara OFF. Robot berhenti dengerin.');
     return;
   }
   sedangBicaraModeAktif = true;
@@ -319,46 +421,61 @@ function klikBicaraUtama(){
   big.classList.add('stop');
   document.getElementById('robotBtn').classList.add('aktif');
   document.getElementById('robotDot').classList.add('on');
+  munculinAvatar();
   if(modeBicara==='otomatis' && !autoSpeak) toggleAutoSpeak();
   setStatus(modeBicara==='otomatis' ? '🎤 Dengerin... Ngomong aja, diem dikit AI langsung balas.' : '🎤 Dengerin... Ngomong, lalu Klik OFF.');
   startRekam();
 }
-
+function pilihMime(){
+  const kandidat = ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'];
+  if(typeof MediaRecorder === 'undefined') return '';
+  for(const m of kandidat){ try{ if(MediaRecorder.isTypeSupported(m)) return m; }catch(e){} }
+  return '';
+}
 async function startRekam(){
   if(sedangBicara) return;
   try{
     micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
     rekamanChunks = [];
-    mediaRecorder = new MediaRecorder(micStream);
-    mediaRecorder.ondataavailable = e=>{ if(e.data.size>0) rekamanChunks.push(e.data); };
+    modeStop = 'kirim';
+    const mime = pilihMime();
+    mediaRecorder = mime ? new MediaRecorder(micStream, { mimeType: mime }) : new MediaRecorder(micStream);
+    const mimeFinal = mediaRecorder.mimeType || mime || 'audio/webm';
+    mediaRecorder.ondataavailable = e=>{ if(e.data && e.data.size>0) rekamanChunks.push(e.data); };
     mediaRecorder.onstop = async ()=>{
       stopAnalyser();
-      if(micStream) micStream.getTracks().forEach(t=>t.stop());
-      if(!sedangBicaraModeAktif && rekamanChunks.length===0) return;
-      const blob = new Blob(rekamanChunks, { type: 'audio/webm' });
-      if(blob.size < 800) {
-        if(sedangBicaraModeAktif && modeBicara==='otomatis') setTimeout(()=>startRekam(), 200);
+      if(micStream){ micStream.getTracks().forEach(t=>t.stop()); micStream = null; }
+      const mode = modeStop;
+      const blob = new Blob(rekamanChunks, { type: mimeFinal });
+      rekamanChunks = [];
+      if(mode === 'buang') return;
+      if(mode === 'ulang' || blob.size < 800){
+        lanjutDengar();
         return;
       }
-      await kirimSuaraKeAI(blob);
+      await kirimSuaraKeAI(blob, mimeFinal);
     };
     mediaRecorder.start();
     sedangBicara = true;
     if(modeBicara==='otomatis') mulaiDeteksiDiem();
   }catch(e){
     alert('Mic gak bisa dibuka Bos. Izinin mic dulu ya. ' + e.message);
+    sedangBicara = false;
     sedangBicaraModeAktif = false;
-    document.getElementById('bicaraBigBtn').textContent = '🎤 Klik Bicara';
+    const big = document.getElementById('bicaraBigBtn');
+    big.textContent = '🎤 Klik Bicara'; big.classList.remove('stop');
+    document.getElementById('robotBtn').classList.remove('aktif');
+    document.getElementById('robotDot').classList.remove('on');
+    sembunyiinAvatar();
   }
 }
-
-function stopRekam(kirim){
+function stopRekam(mode){
+  modeStop = mode || 'kirim';
   if(!sedangBicara) return;
   sedangBicara = false;
   stopAnalyser();
   try{ if(mediaRecorder && mediaRecorder.state!=='inactive') mediaRecorder.stop(); }catch(e){}
 }
-
 function mulaiDeteksiDiem(){
   try{
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -367,33 +484,37 @@ function mulaiDeteksiDiem(){
     analyser.fftSize = 512;
     src.connect(analyser);
     const data = new Uint8Array(analyser.fftSize);
-    let lastSuara = Date.now();
+    const mulai = Date.now();
+    let lastSuara = mulai;
+    let adaSuara = false;
     const cek = ()=>{
       if(!sedangBicara) return;
       analyser.getByteTimeDomainData(data);
       let sum = 0;
-      for(let i=0;i<data.length;i++){ let v = (data[i]-128)/128; sum += v*v; }
-      let vol = Math.sqrt(sum / data.length);
-      if(vol > 0.02) lastSuara = Date.now();
-      if(Date.now() - lastSuara > 1500){
-        stopRekam(true);
-        return;
-      }
+      for(let i=0;i<data.length;i++){ const v = (data[i]-128)/128; sum += v*v; }
+      const vol = Math.sqrt(sum / data.length);
+      const now = Date.now();
+      if(vol > 0.02){ adaSuara = true; lastSuara = now; }
+      // Diam dihitung hanya SETELAH suara pertama terdeteksi
+      if(adaSuara && now - lastSuara > 1500){ stopRekam('kirim'); return; }
+      // Tidak ada suara sama sekali 15 detik: buang dan mulai lagi
+      if(!adaSuara && now - mulai > 15000){ stopRekam('ulang'); return; }
       rafId = requestAnimationFrame(cek);
     };
     rafId = requestAnimationFrame(cek);
   }catch(e){}
 }
 function stopAnalyser(){
-  if(rafId) cancelAnimationFrame(rafId);
-  if(audioCtx) { try{ audioCtx.close(); }catch(e){} audioCtx = null; }
+  if(rafId){ cancelAnimationFrame(rafId); rafId = 0; }
+  if(audioCtx){ try{ audioCtx.close(); }catch(e){} audioCtx = null; }
+  analyser = null;
 }
-
-async function kirimSuaraKeAI(blob){
+async function kirimSuaraKeAI(blob, mime){
   setStatus('⏳ Dengerin... AI lagi mikir...');
   try{
+    const ext = (mime || '').indexOf('mp4') >= 0 ? 'mp4' : ((mime || '').indexOf('ogg') >= 0 ? 'ogg' : 'webm');
     const form = new FormData();
-    form.append('audio', blob, 'rekaman.webm');
+    form.append('audio', blob, 'rekaman.' + ext);
     const r = await fetch('/api/stt', { method: 'POST', body: form });
     const d = await r.json();
     if(d.ok && d.text){
@@ -401,16 +522,16 @@ async function kirimSuaraKeAI(blob){
       await handleSend();
     } else {
       setStatus('Gagal denger Bos, coba ngomong lagi.');
-      if(sedangBicaraModeAktif && modeBicara==='otomatis') setTimeout(()=>startRekam(), 500);
+      lanjutDengar();
     }
   }catch(e){
     setStatus('Gagal kirim suara Bos: ' + e.message);
-    if(sedangBicaraModeAktif && modeBicara==='otomatis') setTimeout(()=>startRekam(), 500);
+    lanjutDengar();
   }
 }
-
 function handleKeyPress(e){ if(e.key === 'Enter') handleSend(); }
 
+// ===================== LIGHTBOX =====================
 function bukaGambar(url, judul){
   gambarAktif = url || ''; judulAktif = judul || 'Gambar dari Admin';
   const lb = document.getElementById('lightbox');
@@ -444,6 +565,8 @@ async function downloadGambar(){
   } catch(e) { window.open(gambarAktif, '_blank'); }
 }
 document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') tutupGambar(); });
+
+// ===================== CHAT =====================
 function getUserId(){
   try {
     let uid = localStorage.getItem('rg_user_id');
@@ -457,90 +580,162 @@ function setLoading(isLoading){
   sedangKirim = isLoading; sendBtn.disabled = isLoading; inputEl.disabled = isLoading;
   if (!isLoading) inputEl.focus();
 }
+
+// Isi bubble tanpa innerHTML (anti-injeksi)
+function isiTeks(msg, text){
+  msg.textContent = text;
+  msg.dataset.text = text;
+  delete msg.dataset.img;
+}
+function isiGambar(msg, url, caption){
+  msg.textContent = '';
+  msg.dataset.text = caption;
+  msg.dataset.img = url;
+  const cap = document.createElement('div'); cap.textContent = caption;
+  const img = document.createElement('img'); img.src = url; img.alt = caption;
+  img.addEventListener('click', ()=> bukaGambar(url, caption));
+  const hint = document.createElement('div');
+  hint.style.cssText = 'font-size:11px;opacity:0.7;margin-top:6px';
+  hint.textContent = 'Klik gambar buat liat full';
+  msg.appendChild(cap); msg.appendChild(img); msg.appendChild(hint);
+}
+function tambahTombolSuara(msg, teks){
+  const btn = document.createElement('button');
+  btn.className = 'speak-btn'; btn.textContent = '🔊 Dengarkan';
+  btn.addEventListener('click', ()=> ngomong(teks, btn));
+  const wrap = document.createElement('div'); wrap.className = 'bubble-actions'; wrap.appendChild(btn);
+  msg.appendChild(wrap);
+  return btn;
+}
+function tandaiError(msg, teks){
+  isiTeks(msg, teks);
+  delete msg.dataset.loading;
+  msg.classList.add('error');
+}
+// Riwayat singkat untuk konteks AI (server boleh mengabaikan field ini)
+function ambilKonteks(maks){
+  const out = [];
+  document.querySelectorAll('#chatBox .chat-bubble').forEach(b=>{
+    if(b.dataset.loading || b.dataset.img || b.classList.contains('error')) return;
+    const t = b.dataset.text; if(!t) return;
+    out.push({ role: b.classList.contains('user') ? 'user' : 'assistant', content: t });
+  });
+  return out.slice(-maks);
+}
+
+// Kata kunci gambar dibuat spesifik supaya "buatkan puisi" atau "fotosintesis" tidak ikut
+const POLA_GAMBAR = /(gambarkan|buat(kan)? gambar|bikin(kan|in)? gambar|buat(kan)? (ilustrasi|logo|poster)|lukis(kan)?|generate (gambar|image)|gambar(in)? (dong|kan)|create (an )?image|draw )/i;
+
 async function handleSend(){
   if (sedangKirim) return;
+  bukaKunciAudio();
   const inputEl = document.getElementById('userInput');
   const chatBox = document.getElementById('chatBox');
   const prompt = inputEl.value.trim();
   if(!prompt) return;
-  appendMessage(prompt, 'user');
+  const konteks = ambilKonteks(6);
+  const userMsg = appendMessage(prompt, 'user');
+  isiTeks(userMsg, prompt);
   inputEl.value = ''; setLoading(true);
   const loadingDiv = appendMessage('Saratonyo mandengarkan...', 'ai');
-  const isImageRequest = /(gambarkan|buatkan gambar|bikin gambar|lukis|foto|image|generate|gambar|desain|buatkan|bikinin)/i.test(prompt);
+  loadingDiv.dataset.loading = '1';
+  const isImageRequest = POLA_GAMBAR.test(prompt);
+
+  if (isImageRequest) {
+    await kirimPermintaanGambar(prompt, loadingDiv);
+    return;
+  }
+
   try {
-    if (isImageRequest) {
-      let res = await fetch('/api/ai-request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: prompt, user_id: getUserId() }) });
-      let data = await res.json();
-      if (!res.ok || !data.ok || !data.id) throw new Error(data.error || 'Gagal kirim ke admin Bos.');
-      loadingDiv.textContent = 'Lagi diproses sistem, tunggu 30 - 40 detik';
-      const id = data.id;
-      let sudahDapat = false; let gagalBeruntun = 0;
-      const cek = setInterval(async () => {
-        try {
-          const cekRes = await fetch('/api/ai-status?id=' + encodeURIComponent(id));
-          const hasil = await cekRes.json(); gagalBeruntun = 0;
-          if (hasil.status === 'selesai') {
-            sudahDapat = true; clearInterval(cek); clearTimeout(timeoutPolling);
-            if (hasil.gambar && typeof hasil.gambar === 'string' && hasil.gambar.startsWith('http')) {
-              const safeUrl = escapeHtml(hasil.gambar); const safePrompt = escapeHtml(prompt);
-              loadingDiv.innerHTML = '<div>Gambar: ' + safePrompt + '</div><img src="' + safeUrl + '" onclick="bukaGambar(\\'' + safeUrl + '\\', \\'Gambar: ' + safePrompt + '\\')"><div style="font-size:11px;opacity:0.7;margin-top:6px">Klik gambar buat liat full</div>';
-              if(autoSpeak) ngomong('Gambarnyo sudah jadi, Dunsanak. Silakan dilihat.');
-            } else if (hasil.gambar) { loadingDiv.textContent = hasil.gambar; }
-            else { loadingDiv.textContent = 'Selesai Bos, tapi gambarnya kosong.'; loadingDiv.classList.add('error'); }
-            chatBox.scrollTop = chatBox.scrollHeight; setLoading(false); simpanRiwayat();
-          }
-        } catch(e) {
-          gagalBeruntun++;
-          if (gagalBeruntun >= 3) { clearInterval(cek); clearTimeout(timeoutPolling); loadingDiv.textContent = 'Koneksi putus Bos.'; loadingDiv.classList.add('error'); setLoading(false); }
-        }
-      }, 3000);
-      const timeoutPolling = setTimeout(() => { clearInterval(cek); if (!sudahDapat) { loadingDiv.textContent = 'Admin belum bales Bos.'; loadingDiv.classList.add('error'); setLoading(false); } }, 300000);
-      return;
-    } else {
-      let res = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: prompt }) });
-      let data = await res.json();
-      if (data.reply) {
-        loadingDiv.textContent = data.reply;
-        const btn = document.createElement('button');
-        btn.className = 'speak-btn'; btn.textContent = '🔊 Dengarkan';
-        btn.onclick = ()=> ngomong(data.reply, btn);
-        const wrap = document.createElement('div'); wrap.className = 'bubble-actions'; wrap.appendChild(btn);
-        loadingDiv.appendChild(wrap);
-        if(autoSpeak) ngomong(data.reply, btn);
-        else if(sedangBicaraModeAktif && modeBicara==='otomatis') setTimeout(()=>startRekam(), 500);
-      } else throw new Error(data.error || 'Respon tidak diketahui Bos.');
-    }
+    const res = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: prompt, history: konteks }) });
+    const data = await res.json();
+    if (data.reply) {
+      isiTeks(loadingDiv, data.reply);
+      delete loadingDiv.dataset.loading;
+      const btn = tambahTombolSuara(loadingDiv, data.reply);
+      setLoading(false);
+      if(autoSpeak) ngomong(data.reply, btn);
+      else lanjutDengar();
+    } else throw new Error(data.error || 'Respon tidak diketahui Bos.');
   } catch(e) {
-    loadingDiv.textContent = e.message || 'Terjadi kesalahan Bos.';
-    loadingDiv.classList.add('error');
+    tandaiError(loadingDiv, e.message || 'Terjadi kesalahan Bos.');
+    setLoading(false);
+    lanjutDengar();
   } finally {
-    if (!isImageRequest) setLoading(false);
     chatBox.scrollTop = chatBox.scrollHeight;
     simpanRiwayat();
-    if(!isImageRequest && sedangBicaraModeAktif && modeBicara==='otomatis' && !autoSpeak){
-      setTimeout(()=>{ if(sedangBicaraModeAktif && !sedangBicara) startRekam(); }, 500);
-    }
   }
 }
-function escapeHtml(s){ if (s == null) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
-// === RIWAYAT CHAT: KESIMPAN DI HP, OTOMATIS HAPUS JAM 00:00 WIB ===
-const KUNCI_RIWAYAT = 'rg_chat_riwayat';
-function tanggalWIB(){
-  return new Date(Date.now() + 7*3600000).toISOString().slice(0,10);
+
+async function kirimPermintaanGambar(prompt, loadingDiv){
+  const chatBox = document.getElementById('chatBox');
+  let cek = null, timeoutPolling = null;
+  const selesai = ()=>{
+    if(cek) clearInterval(cek);
+    if(timeoutPolling) clearTimeout(timeoutPolling);
+    setLoading(false);
+    chatBox.scrollTop = chatBox.scrollHeight;
+    simpanRiwayat();
+    lanjutDengar();
+  };
+  try {
+    const res = await fetch('/api/ai-request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: prompt, user_id: getUserId() }) });
+    const data = await res.json();
+    if (!res.ok || !data.ok || !data.id) throw new Error(data.error || 'Gagal kirim ke admin Bos.');
+    isiTeks(loadingDiv, 'Lagi diproses sistem, tunggu 30 - 40 detik');
+    loadingDiv.dataset.loading = '1';
+    const id = data.id;
+    let sudahDapat = false, gagalBeruntun = 0;
+    cek = setInterval(async () => {
+      if(sudahDapat) return;
+      try {
+        const cekRes = await fetch('/api/ai-status?id=' + encodeURIComponent(id));
+        const hasil = await cekRes.json();
+        gagalBeruntun = 0;
+        if (hasil.status === 'selesai') {
+          sudahDapat = true;
+          delete loadingDiv.dataset.loading;
+          if (hasil.gambar && typeof hasil.gambar === 'string' && /^https?:\\/\\//i.test(hasil.gambar)) {
+            isiGambar(loadingDiv, hasil.gambar, 'Gambar: ' + prompt);
+            if(autoSpeak) ngomong('Gambarnyo sudah jadi, Dunsanak. Silakan dilihat.');
+          } else if (hasil.gambar) {
+            isiTeks(loadingDiv, String(hasil.gambar));
+          } else {
+            tandaiError(loadingDiv, 'Selesai Bos, tapi gambarnya kosong.');
+          }
+          selesai();
+        }
+      } catch(e) {
+        gagalBeruntun++;
+        if (gagalBeruntun >= 3) { sudahDapat = true; tandaiError(loadingDiv, 'Koneksi putus Bos.'); selesai(); }
+      }
+    }, 3000);
+    timeoutPolling = setTimeout(() => {
+      if (!sudahDapat) { sudahDapat = true; tandaiError(loadingDiv, 'Admin belum bales Bos.'); selesai(); }
+    }, 300000);
+  } catch(e) {
+    tandaiError(loadingDiv, e.message || 'Terjadi kesalahan Bos.');
+    selesai();
+  }
 }
+
+// ===================== RIWAYAT =====================
+const KUNCI_RIWAYAT = 'rg_chat_riwayat';
+function tanggalWIB(){ return new Date(Date.now() + 7*3600000).toISOString().slice(0,10); }
 function simpanRiwayat(){
   try{
     const items = [];
     document.querySelectorAll('#chatBox .chat-bubble').forEach(b=>{
-      const sender = b.classList.contains('user') ? 'user' : 'ai';
-      const img = b.querySelector('img');
-      let text = '';
-      if(img){ const d = b.querySelector('div'); text = d ? d.textContent : ''; }
-      else { text = (b.firstChild && b.firstChild.nodeType===3) ? b.firstChild.nodeValue : b.textContent; }
-      if(sender==='ai' && !img && (text.indexOf('Saratonyo mandengarkan')===0 || text.indexOf('Lagi diproses sistem')===0)) return;
-      items.push({ sender: sender, text: text, img: img ? img.src : '', error: b.classList.contains('error') });
+      if(b.dataset.loading) return;
+      items.push({
+        sender: b.classList.contains('user') ? 'user' : 'ai',
+        text: b.dataset.text || '',
+        img: b.dataset.img || '',
+        error: b.classList.contains('error')
+      });
     });
-    localStorage.setItem(KUNCI_RIWAYAT, JSON.stringify({ tgl: tanggalWIB(), items: items.slice(-100) }));  }catch(e){}
+    localStorage.setItem(KUNCI_RIWAYAT, JSON.stringify({ tgl: tanggalWIB(), items: items.slice(-100) }));
+  }catch(e){}
 }
 function muatRiwayat(){
   try{
@@ -550,16 +745,12 @@ function muatRiwayat(){
     if(!data || data.tgl !== tanggalWIB()){ localStorage.removeItem(KUNCI_RIWAYAT); return; }
     data.items.forEach(it=>{
       const msg = appendMessage(it.text, it.sender);
+      isiTeks(msg, it.text);
       if(it.error) msg.classList.add('error');
-      if(it.img){
-        const safeUrl = escapeHtml(it.img); const safeText = escapeHtml(it.text);
-        msg.innerHTML = '<div>' + safeText + '</div><img src="' + safeUrl + '" onclick="bukaGambar(\\'' + safeUrl + '\\', \\'Gambar\\')"><div style="font-size:11px;opacity:0.7;margin-top:6px">Klik gambar buat liat full</div>';
+      if(it.img && /^https?:\\/\\//i.test(it.img)){
+        isiGambar(msg, it.img, it.text || 'Gambar');
       } else if(it.sender==='ai' && !it.error){
-        const btn = document.createElement('button');
-        btn.className = 'speak-btn'; btn.textContent = '🔊 Dengarkan';
-        btn.onclick = ()=> ngomong(it.text, btn);
-        const wrap = document.createElement('div'); wrap.className = 'bubble-actions'; wrap.appendChild(btn);
-        msg.appendChild(wrap);
+        tambahTombolSuara(msg, it.text);
       }
     });
   }catch(e){}
@@ -574,8 +765,6 @@ function jadwalHapusTengahMalam(){
     jadwalHapusTengahMalam();
   }, ms + 1000);
 }
-
-// === HAPUS CHAT - CEKLIS DI KANAN KAYAK FOTO 1 ===
 function appendMessage(text, sender){
   const chatBox = document.getElementById('chatBox');
   const row = document.createElement('div');
@@ -583,20 +772,23 @@ function appendMessage(text, sender){
   const msg = document.createElement('div');
   msg.className = 'chat-bubble ' + sender;
   msg.textContent = text;
+  msg.dataset.text = text;
   const circle = document.createElement('div');
   circle.className = 'pilih-circle';
   circle.textContent = '✓';
-  row.appendChild(msg);
-  row.appendChild(circle);
-  row.onclick = ()=>{
+  if(sender === 'user'){ row.appendChild(msg); row.appendChild(circle); }
+  else { row.appendChild(msg); row.appendChild(circle); }
+  row.addEventListener('click', ()=>{
     if(!pilihAktif) return;
     row.classList.toggle('dipilih');
     updatePilihUI();
-  };
+  });
   chatBox.appendChild(row);
   chatBox.scrollTop = chatBox.scrollHeight;
   return msg;
 }
+
+// ===================== MODE PILIH / HAPUS =====================
 function mulaiPilih(){
   if(!document.querySelectorAll('#chatBox .pilih-row').length){ alert('Belum ada chat Bos.'); return; }
   pilihAktif = true;
@@ -613,9 +805,7 @@ function keluarPilih(){
 function updatePilihUI(){
   const terpilih = document.querySelectorAll('.pilih-row.dipilih').length;
   const btn = document.getElementById('pilihHapusBtn');
-  const count = document.getElementById('pilihCount');
   if(btn){ btn.disabled = terpilih === 0; btn.textContent = terpilih ? 'Hapus (' + terpilih + ')' : 'Hapus'; }
-  if(count) count.textContent = terpilih ? 'Kamu menghapus ' + terpilih + ' pesan' : '';
 }
 function hapusTerpilih(){
   const terpilih = document.querySelectorAll('.pilih-row.dipilih');

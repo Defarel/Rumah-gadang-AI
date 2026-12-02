@@ -203,6 +203,14 @@ document.addEventListener('DOMContentLoaded', () => {
   loadVoices();
   muatRiwayat();
   jadwalHapusTengahMalam();
+  setTimeout(()=>{
+    const box = document.getElementById('fullAvatarBox');
+    if(box && typeof THREE !== 'undefined'){
+      initRenderer(box);
+      muatModelAvatar();
+      if(!av.raf) loopAvatar();
+    }
+  }, 800);
 });
 function setStatus(t){ document.getElementById('rpStatus').textContent = t; const fa = document.getElementById('faStatus'); if(fa) fa.textContent = t; }
 function toggleRobotPanel(){ document.getElementById('robotPanel').classList.toggle('open'); }
@@ -275,7 +283,7 @@ async function loadVoices(){
     sel.innerHTML = '<option value="21m00Tcm4TlvDq8ikWAM">Uni Rachel - Cewek Jernih</option><option value="pNInz6obpgDQGcFmaJgB">Uda Adam - Cowok Tegas</option>';
   }
 }
-let av = { scene:null, camera:null, renderer:null, model:null, raf:0, rendererSiap:false, modelMuat:false, modelSiap:false, mouthMesh:null };
+let av = { scene:null, camera:null, renderer:null, model:null, raf:0, rendererSiap:false, modelMuat:false, modelSiap:false, mouthMesh:null, jawBone:null };
 let lagiNgomongAvatar = false;
 function setLabelAvatar(t){ const l = document.getElementById('avatarLabel'); if(l) l.textContent = t; const fa = document.getElementById('faLabel'); if(fa) fa.textContent = t; }
 function initRenderer(box){
@@ -294,9 +302,9 @@ function initRenderer(box){
   av.scene = new THREE.Scene();
   av.camera = new THREE.PerspectiveCamera(35, w/h, 0.1, 100);
   av.camera.position.set(0, 1.0, 1.9);
-av.camera.lookAt(0, 1.0, 0);
+  av.camera.lookAt(0, 1.0, 0);
   av.renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
-  av.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  av.renderer.setPixelRatio(1);
   av.renderer.setSize(w, h);
   box.appendChild(av.renderer.domElement);
   av.scene.add(new THREE.AmbientLight(0xffffff, 0.9));
@@ -309,56 +317,50 @@ function muatModelAvatar(){
   if(av.modelMuat || av.modelSiap) return;
   av.modelMuat = true;
   const loader = new THREE.GLTFLoader();
-  fetch('https://huggingface.co/spaces/Defarel/Rumah-Gadang-AI/resolve/main/avatar_chat_ai.glb')
-    .then(r => { if(!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
-    .then(buf => {
-      const blobUrl = URL.createObjectURL(new Blob([buf]));
-      loader.load(blobUrl, function(gltf){
-        URL.revokeObjectURL(blobUrl);
-        av.model = gltf.scene;
-        av.model.scale.set(1.1, 1.1, 1.1);
-        av.model.position.set(0, -0.95, 0);
-        av.scene.add(av.model);
-        av.model.traverse((o)=>{
-          if(o.isBone){
-  const n = o.name.toLowerCase();
-  // Bahu - turunin tangan yang T-Pose
-  if(n.includes('rightarm') && !n.includes('fore')){
-    o.rotation.set(0, 0, -2.4);
-  }
-  if(n.includes('leftarm') && !n.includes('fore')){
-    o.rotation.set(0, 0, 2.4);
-  }
-  // Siku - tekuk dikit biar natural
-  if(n.includes('fore')){
-    o.rotation.set(-0.3, 0, 0);
-  }
-}
-          if(o.isMesh && o.morphTargetDictionary && o.morphTargetDictionary['viseme_aa'] !== undefined){
+  loader.load('https://huggingface.co/spaces/Defarel/Rumah-Gadang-AI/resolve/main/avatar_chat_ai.glb', function(gltf){
+    av.model = gltf.scene;
+    av.model.position.set(0, 0, 0);
+    av.model.scale.set(1, 1, 1);
+    av.scene.add(av.model);
+    av.model.traverse((o)=>{
+      if(o.isBone){
+        const n = o.name.toLowerCase();
+        if(n.includes('jaw') || n.includes('chin') || n.includes('mouth')) av.jawBone = o;
+        if((n.includes('upperarm') || n.includes('shoulder') || (n.includes('rightarm') && !n.includes('fore'))) && n.includes('right')) o.rotation.set(0,0,-2.4);
+        if((n.includes('upperarm') || n.includes('shoulder') || (n.includes('leftarm') && !n.includes('fore'))) && n.includes('left')) o.rotation.set(0,0,2.4);
+        if(n.includes('fore')) o.rotation.set(-0.3,0,0);
+      }
+      if(o.isMesh && o.morphTargetDictionary){
+        const keys = Object.keys(o.morphTargetDictionary);
+        if(keys.length > 0){
+          if(!av.mouthMesh || keys.length > Object.keys(av.mouthMesh.morphTargetDictionary).length){
             av.mouthMesh = o;
+            console.log('MUKA KETEMU:', o.name, keys);
           }
-        });
-        av.modelSiap = true; av.modelMuat = false;
-      }, undefined, function(){
-        URL.revokeObjectURL(blobUrl);
-        av.modelMuat = false;
-        setLabelAvatar('● Avatar gagal dimuat');
-      });
-    })
-    .catch(() => { av.modelMuat = false; setLabelAvatar('● Avatar gagal dimuat'); });
+        }
+      }
+    });
+    av.modelSiap = true; av.modelMuat = false;
+  }, undefined, function(){ av.modelMuat = false; setLabelAvatar('● Avatar gagal dimuat'); });
 }
 function loopAvatar(){
   av.raf = requestAnimationFrame(loopAvatar);
   if(av.model){
     const t = Date.now();
     if(lagiNgomongAvatar){
+      const buka = Math.abs(Math.sin(t*0.018)) * 0.7 + Math.abs(Math.sin(t*0.041)) * 0.3;
       if(av.mouthMesh){
         const dict = av.mouthMesh.morphTargetDictionary;
         const inf = av.mouthMesh.morphTargetInfluences;
-        const buka = (Math.sin(t*0.012)+1)/2;
-        if(dict['viseme_aa'] !== undefined) inf[dict['viseme_aa']] = buka * 0.9;
-        if(dict['jawOpen'] !== undefined) inf[dict['jawOpen']] = buka * 0.7;
-        if(dict['viseme_O'] !== undefined) inf[dict['viseme_O']] = buka * 0.4;
+        const namaMulut = ['viseme_aa','viseme_A','jawOpen','mouthOpen','mouth_open','A','aa','jaw_open','MouthOpen'];
+        namaMulut.forEach(nm=>{
+          if(dict[nm] !== undefined) inf[dict[nm]] = buka;
+        });
+        if(dict['viseme_O'] !== undefined) inf[dict['viseme_O']] = buka * 0.3;
+        if(dict['viseme_E'] !== undefined) inf[dict['viseme_E']] = buka * 0.2;
+      }
+      if(av.jawBone){
+        av.jawBone.rotation.x = buka * 0.35;
       }
       av.model.rotation.y = Math.sin(t*0.003) * 0.08;
     } else {
@@ -367,6 +369,7 @@ function loopAvatar(){
         const inf = av.mouthMesh.morphTargetInfluences;
         for(let k in dict) inf[dict[k]] = 0;
       }
+      if(av.jawBone) av.jawBone.rotation.x = 0;
       av.model.rotation.y = Math.sin(t*0.001) * 0.12;
     }
   }
@@ -379,9 +382,7 @@ function munculinAvatar(){
   if(!box) return;
   setLabelAvatar('● Uni RG - Lagi Dengerin...');
   if(!initRenderer(box)) return;
-  if(av.camera){ av.camera.position.set(0, 1.0, 1.9); av.camera.lookAt(0, 1.0, 0);}
-  muatModelAvatar();
-  if(!av.raf) loopAvatar();
+  if(av.camera){ av.camera.position.set(0, 1.0, 1.9); av.camera.lookAt(0, 1.0, 0); }
   const rp = document.getElementById('robotPanel');
   if(rp) rp.classList.remove('open');
 }
@@ -391,7 +392,6 @@ function sembunyiinAvatar(){
   const box = document.getElementById('avatarBox');
   if(box) box.style.display = 'none';
   lagiNgomongAvatar = false;
-  if(av.raf){ cancelAnimationFrame(av.raf); av.raf = 0; }
 }
 window.addEventListener('resize', () => {
   const box = document.getElementById('fullAvatarBox');

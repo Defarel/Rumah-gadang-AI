@@ -1,5 +1,5 @@
 // file: ./ai/index.js - versi perbaikan (layout bubble, suara, avatar, anti-injeksi)
-// Avatar dari HF: https://huggingface.co/spaces/Defarel/Rumah-Gadang-AI/resolve/main/Avatar_chatai.glb
+// Avatar dari HF: https://huggingface.co/spaces/Defarel/Rumah-Gadang-AI/resolve/main/avatar_chat_ai.glb
 // CATATAN: file ini adalah template literal. Jangan pakai backtick atau dollar-kurung-kurawal di dalam HTML/JS,
 // dan tulis backslash sebagai dua backslash.
 export const AI_HTML = `<!DOCTYPE html>
@@ -45,6 +45,15 @@ body{background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Se
 #avatarBox{width:100%; height:260px; background:#000; border:2px solid #00ff88; border-radius:16px; display:none; overflow:hidden; margin-bottom:10px; position:relative}
 #avatarBox canvas{width:100%!important; height:100%!important; display:block}
 #avatarLabel{position:absolute; top:8px; left:10px; font-size:11px; background:rgba(0,0,0,.6); padding:4px 10px; border-radius:20px; border:1px solid #00ff88; color:#00ff88; font-weight:700; z-index:2}
+#fullAvatar{position:fixed; inset:0; background:#000; z-index:9990; display:none; flex-direction:column}
+#fullAvatar.open{display:flex}
+#fullAvatar canvas{width:100%!important; height:100%!important; display:block}
+#faTop{position:absolute; top:14px; left:0; width:100%; display:flex; justify-content:space-between; align-items:center; padding:0 16px; z-index:10}
+#faLabel{background:rgba(0,0,0,.7); border:1px solid #00ff88; color:#00ff88; padding:8px 14px; border-radius:20px; font-size:13px; font-weight:700}
+#faClose{background:#ff4444; color:#fff; border:none; width:42px; height:42px; border-radius:50%; font-size:20px; font-weight:900; cursor:pointer}
+#faBottom{position:absolute; bottom:0; left:0; width:100%; padding:20px 16px 30px; text-align:center; background:linear-gradient(to top, rgba(0,0,0,.95), transparent); z-index:10}
+#faStatus{color:#00ff88; font-size:14px; font-weight:700; margin-bottom:12px}
+#faStopBtn{width:100%; max-width:400px; background:#ff4444; color:#fff; border:none; padding:16px; border-radius:28px; font-size:16px; font-weight:900; cursor:pointer}
 .rp-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .rp-head b{font-size:16px}
 .rp-close{background:#222;color:#fff;border:1px solid #555;width:32px;height:32px;border-radius:50%;font-size:16px;cursor:pointer}
@@ -124,7 +133,7 @@ body{background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Se
       <select class="rp-select" id="voiceSelect"><option value="21m00Tcm4TlvDq8ikWAM">Loading...</option></select>
     </div>
     <div class="rp-row">
-      <span>🗣️ Mode Bicara<small>Otomatis: diem 1,5 dtk -> AI balas.<br>Manual: klik bicara / klik berhenti.</small></span>
+      <span>🗣️ Mode Bicara<small>Otomatis: diem 2 dtk -> AI balas.<br>Manual: klik bicara / klik berhenti.</small></span>
       <div class="rp-mode">
         <button id="modeOtomatisBtn" class="on" onclick="setMode('otomatis')">Otomatis</button>
         <button id="modeManualBtn" onclick="setMode('manual')">Manual</button>
@@ -143,6 +152,11 @@ body{background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Se
     <input type="text" id="userInput" class="chat-input" placeholder="Tanya atau gambarkan sesuatu..." onkeypress="handleKeyPress(event)">
     <button class="btn-kirim" id="sendBtn" onclick="handleSend()">⬆️</button>
   </div>
+</div>
+<div id="fullAvatar">
+  <div id="faTop"><div id="faLabel">● Uni RG - Lagi Dengerin...</div><button id="faClose" onclick="klikBicaraUtama()">✕</button></div>
+  <div id="fullAvatarBox" style="flex:1; width:100%; position:relative;"></div>
+  <div id="faBottom"><div id="faStatus">🎤 Ngomong aja, diem 2 detik AI langsung jawab...</div><button id="faStopBtn" onclick="klikBicaraUtama()">⏹️ Klik OFF - Berhenti</button></div>
 </div>
 <div id="lightbox">
   <div class="lb-top">
@@ -168,7 +182,7 @@ body{background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Se
 <script>
 const audio = document.getElementById('bgMusic');
 const voiceAudio = document.getElementById('voiceAudio');
-const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+const SILENT_WAV = 'data:audio/wav;base64,[STRIPPED]';
 let sedangKirim = false;
 let gambarAktif = '';
 let judulAktif = 'Gambar dari Admin';
@@ -181,21 +195,17 @@ let sedangNgomongAI = false;
 let sedangBicaraModeAktif = false;
 let mediaRecorder = null;
 let rekamanChunks = [];
-let modeStop = 'kirim'; // kirim | buang | ulang
+let modeStop = 'kirim';
 let audioCtx = null, analyser = null, micStream = null, rafId = null;
 let pilihAktif = false;
 let audioTerbuka = false;
-
 document.addEventListener('DOMContentLoaded', () => {
   loadVoices();
   muatRiwayat();
   jadwalHapusTengahMalam();
 });
-
-function setStatus(t){ document.getElementById('rpStatus').textContent = t; }
+function setStatus(t){ document.getElementById('rpStatus').textContent = t; const fa = document.getElementById('faStatus'); if(fa) fa.textContent = t; }
 function toggleRobotPanel(){ document.getElementById('robotPanel').classList.toggle('open'); }
-
-// Buka kunci autoplay (iOS/Safari) lewat gesture user pertama
 function bukaKunciAudio(){
   if(audioTerbuka) return;
   audioTerbuka = true;
@@ -205,7 +215,6 @@ function bukaKunciAudio(){
     if(p && p.catch) p.catch(()=>{});
   }catch(e){}
 }
-
 function toggleMusikPanel(){
   musikOn = !musikOn;
   const btn = document.getElementById('musikToggle');
@@ -266,22 +275,29 @@ async function loadVoices(){
     sel.innerHTML = '<option value="21m00Tcm4TlvDq8ikWAM">Uni Rachel - Cewek Jernih</option><option value="pNInz6obpgDQGcFmaJgB">Uda Adam - Cowok Tegas</option>';
   }
 }
-
-// ===================== AVATAR 3D =====================
-let av = { scene:null, camera:null, renderer:null, model:null, raf:0, rendererSiap:false, modelMuat:false, modelSiap:false };
+let av = { scene:null, camera:null, renderer:null, model:null, raf:0, rendererSiap:false, modelMuat:false, modelSiap:false, mouthMesh:null };
 let lagiNgomongAvatar = false;
-
-function setLabelAvatar(t){ const l = document.getElementById('avatarLabel'); if(l) l.textContent = t; }
-
+function setLabelAvatar(t){ const l = document.getElementById('avatarLabel'); if(l) l.textContent = t; const fa = document.getElementById('faLabel'); if(fa) fa.textContent = t; }
 function initRenderer(box){
-  if(av.rendererSiap) return true;
+  if(av.rendererSiap){
+    if(box && av.renderer && av.renderer.domElement.parentNode !== box) box.appendChild(av.renderer.domElement);
+    if(box && box.clientWidth && box.clientHeight){
+      av.renderer.setSize(box.clientWidth, box.clientHeight);
+      av.camera.aspect = box.clientWidth / box.clientHeight;
+      av.camera.updateProjectionMatrix();
+    }
+    return true;
+  }
   if(typeof THREE === 'undefined' || !THREE.GLTFLoader){ setLabelAvatar('● Avatar gagal dimuat'); return false; }
+  const h = (box && box.clientHeight) ? box.clientHeight : 260;
+  const w = (box && box.clientWidth) ? box.clientWidth : 320;
   av.scene = new THREE.Scene();
-  av.camera = new THREE.PerspectiveCamera(35, box.clientWidth/260, 0.1, 100);
-  av.camera.position.set(0, 0.1, 2.4);
+  av.camera = new THREE.PerspectiveCamera(35, w/h, 0.1, 100);
+  av.camera.position.set(0, 0.25, 1.6);
+  av.camera.lookAt(0, 0.15, 0);
   av.renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
   av.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  av.renderer.setSize(box.clientWidth, 260);
+  av.renderer.setSize(w, h);
   box.appendChild(av.renderer.domElement);
   av.scene.add(new THREE.AmbientLight(0xffffff, 0.9));
   const lampu = new THREE.DirectionalLight(0xffffff, 1.2);
@@ -289,21 +305,29 @@ function initRenderer(box){
   av.rendererSiap = true;
   return true;
 }
-
 function muatModelAvatar(){
   if(av.modelMuat || av.modelSiap) return;
   av.modelMuat = true;
   const loader = new THREE.GLTFLoader();
-  fetch('https://huggingface.co/spaces/Defarel/Rumah-Gadang-AI/resolve/main/Avatar_chatai.glb')
+  fetch('https://huggingface.co/spaces/Defarel/Rumah-Gadang-AI/resolve/main/avatar_chat_ai.glb')
     .then(r => { if(!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
     .then(buf => {
       const blobUrl = URL.createObjectURL(new Blob([buf]));
       loader.load(blobUrl, function(gltf){
         URL.revokeObjectURL(blobUrl);
         av.model = gltf.scene;
-        av.model.scale.set(1.5, 1.5, 1.5);
-        av.model.position.y = -0.5;
+        av.model.scale.set(1.1, 1.1, 1.1);
+        av.model.position.set(0, -1.15, 0);
         av.scene.add(av.model);
+        av.model.traverse((o)=>{
+          if(o.isBone){
+            if(o.name.includes('RightArm')) o.rotation.z = -1.2;
+            if(o.name.includes('LeftArm')) o.rotation.z = 1.2;
+          }
+          if(o.isMesh && o.morphTargetDictionary && o.morphTargetDictionary['viseme_aa'] !== undefined){
+            av.mouthMesh = o;
+          }
+        });
         av.modelSiap = true; av.modelMuat = false;
       }, undefined, function(){
         URL.revokeObjectURL(blobUrl);
@@ -313,47 +337,60 @@ function muatModelAvatar(){
     })
     .catch(() => { av.modelMuat = false; setLabelAvatar('● Avatar gagal dimuat'); });
 }
-
 function loopAvatar(){
   av.raf = requestAnimationFrame(loopAvatar);
   if(av.model){
     const t = Date.now();
     if(lagiNgomongAvatar){
-      av.model.rotation.y = Math.sin(t*0.003) * 0.12;
-      av.model.position.y = -0.5 + Math.abs(Math.sin(t*0.012)) * 0.04;
+      if(av.mouthMesh){
+        const dict = av.mouthMesh.morphTargetDictionary;
+        const inf = av.mouthMesh.morphTargetInfluences;
+        const buka = (Math.sin(t*0.012)+1)/2;
+        if(dict['viseme_aa'] !== undefined) inf[dict['viseme_aa']] = buka * 0.9;
+        if(dict['jawOpen'] !== undefined) inf[dict['jawOpen']] = buka * 0.7;
+        if(dict['viseme_O'] !== undefined) inf[dict['viseme_O']] = buka * 0.4;
+      }
+      av.model.rotation.y = Math.sin(t*0.003) * 0.08;
     } else {
-      av.model.rotation.y = Math.sin(t*0.001) * 0.15;
-      av.model.position.y = -0.5;
+      if(av.mouthMesh){
+        const dict = av.mouthMesh.morphTargetDictionary;
+        const inf = av.mouthMesh.morphTargetInfluences;
+        for(let k in dict) inf[dict[k]] = 0;
+      }
+      av.model.rotation.y = Math.sin(t*0.001) * 0.12;
     }
   }
-  av.renderer.render(av.scene, av.camera);
+  if(av.renderer) av.renderer.render(av.scene, av.camera);
 }
-
 function munculinAvatar(){
-  const box = document.getElementById('avatarBox');
+  const full = document.getElementById('fullAvatar');
+  if(full) full.classList.add('open');
+  const box = document.getElementById('fullAvatarBox');
   if(!box) return;
-  box.style.display = 'block';
   setLabelAvatar('● Uni RG - Lagi Dengerin...');
   if(!initRenderer(box)) return;
+  if(av.camera){ av.camera.position.set(0, 0.25, 1.6); av.camera.lookAt(0, 0.15, 0); }
   muatModelAvatar();
   if(!av.raf) loopAvatar();
+  const rp = document.getElementById('robotPanel');
+  if(rp) rp.classList.remove('open');
 }
 function sembunyiinAvatar(){
+  const full = document.getElementById('fullAvatar');
+  if(full) full.classList.remove('open');
   const box = document.getElementById('avatarBox');
   if(box) box.style.display = 'none';
   lagiNgomongAvatar = false;
   if(av.raf){ cancelAnimationFrame(av.raf); av.raf = 0; }
 }
 window.addEventListener('resize', () => {
-  const box = document.getElementById('avatarBox');
-  if(av.rendererSiap && box && box.clientWidth){
-    av.renderer.setSize(box.clientWidth, 260);
-    av.camera.aspect = box.clientWidth/260;
+  const box = document.getElementById('fullAvatarBox');
+  if(av.rendererSiap && box && box.clientWidth && box.clientHeight){
+    av.renderer.setSize(box.clientWidth, box.clientHeight);
+    av.camera.aspect = box.clientWidth/box.clientHeight;
     av.camera.updateProjectionMatrix();
   }
 });
-
-// ===================== SUARA KELUAR (TTS) =====================
 let ttsUrlAktif = null;
 function akhiriNgomong(btn){
   sedangNgomongAI = false;
@@ -370,7 +407,6 @@ function lanjutDengar(){
 }
 async function ngomong(teks, btn){
   if(!teks) return;
-  // hentikan suara sebelumnya
   try{ voiceAudio.pause(); voiceAudio.onended = null; voiceAudio.onerror = null; }catch(e){}
   if(ttsUrlAktif){ URL.revokeObjectURL(ttsUrlAktif); ttsUrlAktif = null; }
   if(!audio.paused) audio.pause();
@@ -397,8 +433,6 @@ async function ngomong(teks, btn){
     lanjutDengar();
   }
 }
-
-// ===================== SUARA MASUK (STT) =====================
 function klikBicaraUtama(){
   bukaKunciAudio();
   const big = document.getElementById('bicaraBigBtn');
@@ -409,7 +443,6 @@ function klikBicaraUtama(){
     document.getElementById('robotBtn').classList.remove('aktif');
     document.getElementById('robotDot').classList.remove('on');
     sembunyiinAvatar();
-    // Manual: klik berhenti = kirim rekaman. Otomatis: klik OFF = batal.
     stopRekam(modeBicara==='manual' ? 'kirim' : 'buang');
     try{ voiceAudio.pause(); }catch(e){}
     if(sedangNgomongAI) akhiriNgomong(null);
@@ -495,9 +528,7 @@ function mulaiDeteksiDiem(){
       const vol = Math.sqrt(sum / data.length);
       const now = Date.now();
       if(vol > 0.02){ adaSuara = true; lastSuara = now; }
-      // Diam dihitung hanya SETELAH suara pertama terdeteksi
-      if(adaSuara && now - lastSuara > 1500){ stopRekam('kirim'); return; }
-      // Tidak ada suara sama sekali 15 detik: buang dan mulai lagi
+      if(adaSuara && now - lastSuara > 2000){ stopRekam('kirim'); return; }
       if(!adaSuara && now - mulai > 15000){ stopRekam('ulang'); return; }
       rafId = requestAnimationFrame(cek);
     };
@@ -530,8 +561,6 @@ async function kirimSuaraKeAI(blob, mime){
   }
 }
 function handleKeyPress(e){ if(e.key === 'Enter') handleSend(); }
-
-// ===================== LIGHTBOX =====================
 function bukaGambar(url, judul){
   gambarAktif = url || ''; judulAktif = judul || 'Gambar dari Admin';
   const lb = document.getElementById('lightbox');
@@ -565,8 +594,6 @@ async function downloadGambar(){
   } catch(e) { window.open(gambarAktif, '_blank'); }
 }
 document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') tutupGambar(); });
-
-// ===================== CHAT =====================
 function getUserId(){
   try {
     let uid = localStorage.getItem('rg_user_id');
@@ -580,8 +607,6 @@ function setLoading(isLoading){
   sedangKirim = isLoading; sendBtn.disabled = isLoading; inputEl.disabled = isLoading;
   if (!isLoading) inputEl.focus();
 }
-
-// Isi bubble tanpa innerHTML (anti-injeksi)
 function isiTeks(msg, text){
   msg.textContent = text;
   msg.dataset.text = text;
@@ -612,7 +637,6 @@ function tandaiError(msg, teks){
   delete msg.dataset.loading;
   msg.classList.add('error');
 }
-// Riwayat singkat untuk konteks AI (server boleh mengabaikan field ini)
 function ambilKonteks(maks){
   const out = [];
   document.querySelectorAll('#chatBox .chat-bubble').forEach(b=>{
@@ -622,10 +646,7 @@ function ambilKonteks(maks){
   });
   return out.slice(-maks);
 }
-
-// Kata kunci gambar dibuat spesifik supaya "buatkan puisi" atau "fotosintesis" tidak ikut
 const POLA_GAMBAR = /(gambarkan|buat(kan)? gambar|bikin(kan|in)? gambar|buat(kan)? (ilustrasi|logo|poster)|lukis(kan)?|generate (gambar|image)|gambar(in)? (dong|kan)|create (an )?image|draw )/i;
-
 async function handleSend(){
   if (sedangKirim) return;
   bukaKunciAudio();
@@ -640,12 +661,10 @@ async function handleSend(){
   const loadingDiv = appendMessage('Saratonyo mandengarkan...', 'ai');
   loadingDiv.dataset.loading = '1';
   const isImageRequest = POLA_GAMBAR.test(prompt);
-
   if (isImageRequest) {
     await kirimPermintaanGambar(prompt, loadingDiv);
     return;
   }
-
   try {
     const res = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: prompt, history: konteks }) });
     const data = await res.json();
@@ -666,7 +685,6 @@ async function handleSend(){
     simpanRiwayat();
   }
 }
-
 async function kirimPermintaanGambar(prompt, loadingDiv){
   const chatBox = document.getElementById('chatBox');
   let cek = null, timeoutPolling = null;
@@ -718,8 +736,6 @@ async function kirimPermintaanGambar(prompt, loadingDiv){
     selesai();
   }
 }
-
-// ===================== RIWAYAT =====================
 const KUNCI_RIWAYAT = 'rg_chat_riwayat';
 function tanggalWIB(){ return new Date(Date.now() + 7*3600000).toISOString().slice(0,10); }
 function simpanRiwayat(){
@@ -787,8 +803,6 @@ function appendMessage(text, sender){
   chatBox.scrollTop = chatBox.scrollHeight;
   return msg;
 }
-
-// ===================== MODE PILIH / HAPUS =====================
 function mulaiPilih(){
   if(!document.querySelectorAll('#chatBox .pilih-row').length){ alert('Belum ada chat Bos.'); return; }
   pilihAktif = true;

@@ -297,8 +297,8 @@ let av = {
   scene:null, camera:null, renderer:null, model:null,
   raf:0, rendererSiap:false, modelMuat:false, modelSiap:false,
   mouthMeshes:[], jawBone:null, headBone:null,
-  focusTarget:new THREE.Vector3(0, 1.32, 0),
-  focusCamPos:new THREE.Vector3(0, 1.34, 1.45)
+  focusTarget:new THREE.Vector3(0, 1.56, 0),
+  focusCamPos:new THREE.Vector3(0, 1.57, 0.72)
 };
 let lagiNgomongAvatar = false;
 
@@ -309,14 +309,14 @@ function setLabelAvatar(t){
   if(fa) fa.textContent = t;
 }
 
-function aturKameraSetengahBadan(){
+function aturKameraLeherKeAtas(){
   if(!av.camera) return;
   av.camera.position.copy(av.focusCamPos);
   av.camera.lookAt(av.focusTarget);
   av.camera.updateProjectionMatrix();
 }
 
-function kalibrasiSetengahBadan(){
+function kalibrasiLeherKeAtas(){
   if(!av.model) return;
   av.model.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(av.model);
@@ -326,67 +326,18 @@ function kalibrasiSetengahBadan(){
   box.getSize(size);
   box.getCenter(center);
 
-  const yBawah = box.min.y + size.y * 0.45;
-  const yAtas = box.max.y + size.y * 0.06;
+  // Framing dari leher / kerah atas (sekitar 80% tinggi model) sampai puncak kepala
+  const yBawah = box.min.y + size.y * 0.80;
+  const yAtas = box.max.y + size.y * 0.04;
   const yTengah = (yBawah + yAtas) * 0.5;
-  const tinggiFokus = Math.max(0.45, yAtas - yBawah);
+  const tinggiFokus = Math.max(0.22, yAtas - yBawah);
 
   const fovRad = (av.camera ? av.camera.fov : 35) * Math.PI / 180;
-  const jarak = (tinggiFokus * 0.65) / Math.tan(fovRad / 2);
+  const jarak = (tinggiFokus * 0.72) / Math.tan(fovRad / 2);
 
   av.focusTarget.set(center.x, yTengah, center.z);
-  av.focusCamPos.set(center.x, yTengah + tinggiFokus * 0.04, center.z + Math.max(0.8, jarak));
-  aturKameraSetengahBadan();
-}
-
-function turuninTanganAvatar(model){
-  const rightUpper = [];
-  const leftUpper = [];
-  const rightFore = [];
-  const leftFore = [];
-
-  model.traverse((o)=>{
-    if(!o.isBone) return;
-    const raw = o.name || '';
-    const n = raw.toLowerCase();
-    const isRight = /(^|[^a-z])(r|right|kanan)([^a-z]|$)/i.test(raw) || n.includes('right') || n.includes('_r') || n.includes('.r');
-    const isLeft = /(^|[^a-z])(l|left|kiri)([^a-z]|$)/i.test(raw) || n.includes('left') || n.includes('_l') || n.includes('.l');
-    const isFore = n.includes('fore') || n.includes('lowerarm') || n.includes('elbow') || n.includes('hand');
-    const isArm = n.includes('arm') || n.includes('shoulder') || n.includes('clavicle');
-
-    if(!isArm) return;
-    if(isFore){
-      if(isRight) rightFore.push(o);
-      else if(isLeft) leftFore.push(o);
-    } else {
-      if(isRight) rightUpper.push(o);
-      else if(isLeft) leftUpper.push(o);
-    }
-  });
-
-  // Turunkan lengan atas dari posisi T-pose / terangkat ke samping badan
-  rightUpper.forEach((b)=>{
-    b.rotation.x = 0.25;
-    b.rotation.y = 0;
-    b.rotation.z = -1.15;
-  });
-  leftUpper.forEach((b)=>{
-    b.rotation.x = 0.25;
-    b.rotation.y = 0;
-    b.rotation.z = 1.15;
-  });
-
-  // Tekuk sedikit lengan bawah ke depan agar natural
-  rightFore.forEach((b)=>{
-    b.rotation.x = -0.35;
-    b.rotation.y = 0;
-    b.rotation.z = -0.15;
-  });
-  leftFore.forEach((b)=>{
-    b.rotation.x = -0.35;
-    b.rotation.y = 0;
-    b.rotation.z = 0.15;
-  });
+  av.focusCamPos.set(center.x, yTengah + tinggiFokus * 0.02, center.z + Math.max(0.45, jarak));
+  aturKameraLeherKeAtas();
 }
 
 function initRenderer(box){
@@ -395,28 +346,25 @@ function initRenderer(box){
     if(box && box.clientWidth && box.clientHeight){
       av.renderer.setSize(box.clientWidth, box.clientHeight);
       av.camera.aspect = box.clientWidth / box.clientHeight;
-      aturKameraSetengahBadan();
+      aturKameraLeherKeAtas();
     }
     return true;
   }
   if(typeof THREE === 'undefined' || !THREE.GLTFLoader){ setLabelAvatar('● Avatar gagal dimuat'); return false; }
-  const h = (box && box.clientHeight) ? box.clientHeight : 360;
+  const h = (box && box.clientHeight) ? box.clientHeight : 480;
   const w = (box && box.clientWidth) ? box.clientWidth : 360;
   av.scene = new THREE.Scene();
   av.camera = new THREE.PerspectiveCamera(35, w/h, 0.05, 100);
-  aturKameraSetengahBadan();
-  av.renderer = new THREE.WebGLRenderer({antialias:true, alpha:true, powerPreference:'high-performance'});
-  av.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  aturKameraLeherKeAtas();
+  av.renderer = new THREE.WebGLRenderer({antialias:false, alpha:true, powerPreference:'high-performance'});
+  av.renderer.setPixelRatio(1);
   av.renderer.setSize(w, h);
   if(THREE.sRGBEncoding) av.renderer.outputEncoding = THREE.sRGBEncoding;
   box.appendChild(av.renderer.domElement);
-  av.scene.add(new THREE.AmbientLight(0xffffff, 1.0));
-  const lampuDepan = new THREE.DirectionalLight(0xffffff, 1.25);
-  lampuDepan.position.set(0.8, 2.0, 2.5);
+  av.scene.add(new THREE.AmbientLight(0xffffff, 1.05));
+  const lampuDepan = new THREE.DirectionalLight(0xffffff, 1.2);
+  lampuDepan.position.set(0.6, 2.0, 2.2);
   av.scene.add(lampuDepan);
-  const lampuAksen = new THREE.DirectionalLight(0x88ffcf, 0.45);
-  lampuAksen.position.set(-1.5, 1.2, 1.5);
-  av.scene.add(lampuAksen);
   av.rendererSiap = true;
   return true;
 }
@@ -443,18 +391,17 @@ function muatModelAvatar(){
       }
       if(o.isMesh && o.morphTargetDictionary && o.morphTargetInfluences){
         const keys = Object.keys(o.morphTargetDictionary);
-        // Hanya ambil mesh yang punya blendshape mulut/rahang agar tidak memicu morph wajah ganda
         if(keys.some(k => /(jaw|mouth|viseme|lip|aa|oh|ee|open)/i.test(k))){
           av.mouthMeshes.push(o);
         }
       }
     });
 
-    turuninTanganAvatar(av.model);
     av.scene.add(av.model);
-    kalibrasiSetengahBadan();
+    kalibrasiLeherKeAtas();
     av.modelSiap = true;
     av.modelMuat = false;
+    if(av.renderer && av.scene && av.camera) av.renderer.render(av.scene, av.camera);
     setLabelAvatar(lagiNgomongAvatar ? '● Uni RG - Lagi Ngomong...' : '● Uni RG - Lagi Dengerin...');
   }, undefined, function(){
     av.modelMuat = false;
@@ -463,7 +410,6 @@ function muatModelAvatar(){
 }
 
 function terapkanGerakMulut(buka){
-  // Hanya gerakkan morph target khusus buka mulut/rahang agar wajah tidak dobel
   const polaMulut = /^(jawopen|mouthopen|mouth_open|jaw_open|viseme_aa|viseme_a|viseme_o|viseme_e|a|aa)$/i;
   av.mouthMeshes.forEach((m)=>{
     const dict = m.morphTargetDictionary;
@@ -472,9 +418,9 @@ function terapkanGerakMulut(buka){
     for(let k in dict){
       const idx = dict[k];
       if(polaMulut.test(k.trim())){
-        if(/viseme_o|oh/i.test(k)) inf[idx] = buka * 0.4;
-        else if(/viseme_e|ee/i.test(k)) inf[idx] = buka * 0.25;
-        else inf[idx] = buka;
+        if(/viseme_o|oh/i.test(k)) inf[idx] = buka * 0.35;
+        else if(/viseme_e|ee/i.test(k)) inf[idx] = buka * 0.22;
+        else inf[idx] = buka * 0.55;
       }
     }
   });
@@ -497,31 +443,30 @@ function loopAvatar(){
     const t = Date.now();
     if(lagiNgomongAvatar){
       const ritme = Math.max(0, Math.sin(t * 0.015)) * 0.65 + Math.max(0, Math.sin(t * 0.035 + 1.1)) * 0.35;
-      const jeda = (Math.sin(t * 0.004) > -0.75) ? 1 : 0.1;
+      const jeda = (Math.sin(t * 0.004) > -0.75) ? 1 : 0.12;
       const buka = Math.min(1, ritme * jeda);
 
       terapkanGerakMulut(buka);
       if(av.jawBone){
-        av.jawBone.rotation.x = buka * 0.25;
+        av.jawBone.rotation.x = buka * 0.18;
       }
       if(av.headBone){
-        av.headBone.rotation.x = Math.sin(t * 0.007) * 0.035 + buka * 0.02;
-        av.headBone.rotation.y = Math.sin(t * 0.004) * 0.06;
+        av.headBone.rotation.x = Math.sin(t * 0.007) * 0.025 + buka * 0.015;
+        av.headBone.rotation.y = Math.sin(t * 0.004) * 0.045;
       }
-      // Tetap jaga posisi Y/X model stabil agar tidak ada efek wajah/leher dobel
       av.model.position.y = 0;
       av.model.rotation.x = 0;
-      av.model.rotation.y = Math.sin(t * 0.003) * 0.07;
+      av.model.rotation.y = Math.sin(t * 0.003) * 0.05;
     } else {
       resetGerakMulut();
       if(av.jawBone) av.jawBone.rotation.x = 0;
       if(av.headBone){
-        av.headBone.rotation.x = Math.sin(t * 0.0018) * 0.015;
-        av.headBone.rotation.y = Math.sin(t * 0.0012) * 0.04;
+        av.headBone.rotation.x = Math.sin(t * 0.0018) * 0.012;
+        av.headBone.rotation.y = Math.sin(t * 0.0012) * 0.03;
       }
       av.model.position.y = 0;
       av.model.rotation.x = 0;
-      av.model.rotation.y = Math.sin(t * 0.0012) * 0.06;
+      av.model.rotation.y = Math.sin(t * 0.0012) * 0.04;
     }
   }
   if(av.renderer && av.scene && av.camera) av.renderer.render(av.scene, av.camera);
@@ -535,7 +480,8 @@ function munculinAvatar(){
   if(!initRenderer(box)) return;
   if(!av.model && !av.modelMuat) muatModelAvatar();
   if(!av.raf) loopAvatar();
-  aturKameraSetengahBadan();
+  aturKameraLeherKeAtas();
+  if(av.modelSiap && av.renderer && av.scene && av.camera) av.renderer.render(av.scene, av.camera);
   setLabelAvatar(av.modelSiap ? (lagiNgomongAvatar ? '● Uni RG - Lagi Ngomong...' : '● Uni RG - Lagi Dengerin...') : '● Uni RG - Memuat avatar...');
   const rp = document.getElementById('robotPanel');
   if(rp) rp.classList.remove('open');
@@ -554,7 +500,7 @@ window.addEventListener('resize', () => {
   if(av.rendererSiap && box && box.clientWidth && box.clientHeight){
     av.renderer.setSize(box.clientWidth, box.clientHeight);
     av.camera.aspect = box.clientWidth/box.clientHeight;
-    aturKameraSetengahBadan();
+    aturKameraLeherKeAtas();
   }
 });
 
@@ -601,7 +547,6 @@ async function ngomong(teks, btn){
   }
 }
 function klikBicaraUtama(){
-  bukaKunciAudio();
   const big = document.getElementById('bicaraBigBtn');
   if(sedangBicaraModeAktif){
     sedangBicaraModeAktif = false;
@@ -624,7 +569,10 @@ function klikBicaraUtama(){
   munculinAvatar();
   if(modeBicara==='otomatis' && !autoSpeak) toggleAutoSpeak();
   setStatus(modeBicara==='otomatis' ? '🎤 Dengerin... Ngomong aja, diem dikit AI langsung balas.' : '🎤 Dengerin... Ngomong, lalu Klik OFF.');
-  startRekam();
+  setTimeout(()=>{
+    bukaKunciAudio();
+    if(sedangBicaraModeAktif) startRekam();
+  }, 50);
 }
 function pilihMime(){
   const kandidat = ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'];

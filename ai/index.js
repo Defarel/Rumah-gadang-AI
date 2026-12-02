@@ -293,8 +293,8 @@ function initRenderer(box){
   const w = (box && box.clientWidth) ? box.clientWidth : 320;
   av.scene = new THREE.Scene();
   av.camera = new THREE.PerspectiveCamera(35, w/h, 0.1, 100);
-  av.camera.position.set(0, 0.25, 1.6);
-  av.camera.lookAt(0, 0.15, 0);
+  av.camera.position.set(0, 1.45, 1.15);
+av.camera.lookAt(0, 1.32, 0);
   av.renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
   av.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   av.renderer.setSize(w, h);
@@ -317,13 +317,23 @@ function muatModelAvatar(){
         URL.revokeObjectURL(blobUrl);
         av.model = gltf.scene;
         av.model.scale.set(1.1, 1.1, 1.1);
-        av.model.position.set(0, -1.15, 0);
+        av.model.position.set(0, -0.95, 0);
         av.scene.add(av.model);
         av.model.traverse((o)=>{
           if(o.isBone){
-            if(o.name.includes('RightArm')) o.rotation.z = -1.2;
-            if(o.name.includes('LeftArm')) o.rotation.z = 1.2;
-          }
+  const n = o.name.toLowerCase();
+  // Bahu - turunin tangan yang T-Pose
+  if(n.includes('rightarm') && !n.includes('fore')){
+    o.rotation.set(0, 0, -2.4);
+  }
+  if(n.includes('leftarm') && !n.includes('fore')){
+    o.rotation.set(0, 0, 2.4);
+  }
+  // Siku - tekuk dikit biar natural
+  if(n.includes('fore')){
+    o.rotation.set(-0.3, 0, 0);
+  }
+}
           if(o.isMesh && o.morphTargetDictionary && o.morphTargetDictionary['viseme_aa'] !== undefined){
             av.mouthMesh = o;
           }

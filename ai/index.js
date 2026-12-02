@@ -40,8 +40,10 @@ body{background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Se
 @keyframes blink{50%{opacity:.7}}
 #robotDot{position:absolute;top:-4px;right:-4px;width:16px;height:16px;border-radius:50%;background:#00ff88;border:2px solid #000;display:none}
 #robotDot.on{display:block}
-#robotPanel{position:absolute;bottom:255px;right:16px;left:16px;max-height:calc(100vh - 290px);max-height:calc(100dvh - 290px);overflow-y:auto;background:rgba(10,10,10,.97);border:2px solid #00ff88;border-radius:20px;padding:16px;z-index:30;display:none;box-shadow:0 0 20px rgba(0,255,136,.5)}
-#robotPanel.open{display:block}
+
+/* Menu RG AI Full Kolom */
+#robotPanel{position:absolute;top:56px;bottom:62px;left:0;right:0;width:100%;max-height:none;overflow-y:auto;background:rgba(10,10,10,.98);border-top:2px solid #00ff88;border-bottom:2px solid #00ff88;border-radius:20px 20px 0 0;padding:18px 16px 24px;z-index:30;display:none;box-shadow:0 0 24px rgba(0,255,136,.35)}
+#robotPanel.open{display:flex;flex-direction:column}
 #avatarBox{width:100%; height:260px; background:#000; border:2px solid #00ff88; border-radius:16px; display:none; overflow:hidden; margin-bottom:10px; position:relative}
 #avatarBox canvas{width:100%!important; height:100%!important; display:block}
 #avatarLabel{position:absolute; top:8px; left:10px; font-size:11px; background:rgba(0,0,0,.6); padding:4px 10px; border-radius:20px; border:1px solid #00ff88; color:#00ff88; font-weight:700; z-index:2}
@@ -54,18 +56,18 @@ body{background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Se
 #faBottom{position:absolute; bottom:0; left:0; width:100%; padding:20px 16px 30px; text-align:center; background:linear-gradient(to top, rgba(0,0,0,.95), transparent); z-index:10}
 #faStatus{color:#00ff88; font-size:14px; font-weight:700; margin-bottom:12px}
 #faStopBtn{width:100%; max-width:400px; background:#ff4444; color:#fff; border:none; padding:16px; border-radius:28px; font-size:16px; font-weight:900; cursor:pointer}
-.rp-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-.rp-head b{font-size:16px}
-.rp-close{background:#222;color:#fff;border:1px solid #555;width:32px;height:32px;border-radius:50%;font-size:16px;cursor:pointer}
-.rp-logo{width:76px;height:76px;border-radius:50%;border:2px solid #00ff88;object-fit:cover;display:block;margin:0 auto 10px;background:#fff}
-.rp-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #222;gap:10px}
-.rp-row:last-child{border-bottom:none}
-.rp-row span{font-size:14px;font-weight:700}
-.rp-row small{display:block;font-size:11px;opacity:.6;font-weight:400;margin-top:2px}
-.rp-toggle{background:#333;color:#fff;border:1px solid #555;padding:8px 16px;border-radius:20px;font-size:13px;font-weight:900;cursor:pointer;min-width:70px}
+.rp-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;width:100%}
+.rp-head b{font-size:17px}
+.rp-close{background:#222;color:#fff;border:1px solid #555;width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer;flex-shrink:0}
+.rp-logo{width:76px;height:76px;border-radius:50%;border:2px solid #00ff88;object-fit:cover;display:block;margin:0 auto 10px;background:#fff;flex-shrink:0}
+.rp-row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid #222;gap:12px;width:100%}
+.rp-row:last-of-type{border-bottom:none}
+.rp-row > div:first-child,.rp-row > span{flex:1;min-width:0;font-size:14px;font-weight:700}
+.rp-row small{display:block;font-size:11px;opacity:.65;font-weight:400;margin-top:3px;line-height:1.35}
+.rp-toggle{background:#333;color:#fff;border:1px solid #555;padding:9px 16px;border-radius:20px;font-size:13px;font-weight:900;cursor:pointer;min-width:74px;flex-shrink:0}
 .rp-toggle.on{background:#00ff88;color:#000;border-color:#00ff88}
-.rp-select{flex:1;max-width:190px;background:#222;border:1px solid #00ff88;color:#fff;padding:9px 10px;border-radius:12px;font-size:12px;outline:none}
-.rp-mode{display:flex;gap:8px}
+.rp-select{flex:1;max-width:210px;background:#222;border:1px solid #00ff88;color:#fff;padding:10px 12px;border-radius:12px;font-size:12px;outline:none}
+.rp-mode{display:flex;gap:8px;flex-shrink:0}
 .rp-mode button{background:#222;color:#fff;border:1px solid #555;padding:9px 14px;border-radius:20px;font-size:13px;font-weight:900;cursor:pointer}
 .rp-mode button.on{background:#00ff88;color:#000;border-color:#00ff88}
 #pilihTop{position:absolute;top:0;left:0;width:100%;padding:16px;display:none;grid-template-columns:80px 1fr 80px;align-items:center;z-index:40;background:rgba(0,0,0,.92);border-bottom:1px solid #00ff88}
@@ -86,9 +88,9 @@ body{background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Se
 .pilih-circle{display:none;width:28px;height:28px;border-radius:50%;border:2px solid #fff;flex-shrink:0;place-items:center;font-size:16px;font-weight:900;color:#000;background:rgba(0,0,0,.4)}
 .mode-pilih .pilih-circle{display:grid}
 .pilih-row.dipilih .pilih-circle{background:#00ff88;border-color:#00ff88}
-.rp-big{width:100%;background:#00ff88;color:#000;border:none;padding:14px;border-radius:16px;font-size:15px;font-weight:900;cursor:pointer;margin-top:12px}
+.rp-big{width:100%;background:#00ff88;color:#000;border:none;padding:15px;border-radius:16px;font-size:15px;font-weight:900;cursor:pointer;margin-top:auto;flex-shrink:0}
 .rp-big.stop{background:#ff4444;color:#fff}
-.rp-status{text-align:center;font-size:12px;margin-top:10px;min-height:16px;color:#00ff88}
+.rp-status{text-align:center;font-size:12px;margin-top:10px;min-height:16px;color:#00ff88;flex-shrink:0}
 .bot{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;background:#000;border-top:2px solid #00ff88;display:flex;z-index:99}
 .bot a{flex:1;text-align:center;padding:10px 0;color:#666;text-decoration:none;font-size:20px}
 .bot a.on{color:#00ff88}
@@ -121,26 +123,26 @@ body{background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Se
     <div class="rp-head"><b>Asisten Rumah Gadang</b><button class="rp-close" onclick="toggleRobotPanel()">✕</button></div>
     <div id="avatarBox"><div id="avatarLabel">● Uni RG - Lagi Dengerin...</div></div>
     <div class="rp-row">
-      <span>🎵 RG Musik<small>Lagu OFF dulu. Klik ON baru bunyi.</small></span>
+      <div>🎵 RG Musik<small>Lagu OFF dulu. Klik ON baru bunyi.</small></div>
       <button class="rp-toggle" id="musikToggle" onclick="toggleMusikPanel()">OFF</button>
     </div>
     <div class="rp-row">
-      <span>🔊 Otomatis Bicara<small>AI langsung jawab pakai suara.</small></span>
+      <div>🔊 Otomatis Bicara<small>AI langsung jawab pakai suara.</small></div>
       <button class="rp-toggle on" id="autoToggle" onclick="toggleAutoSpeak()">ON</button>
     </div>
     <div class="rp-row">
-      <span>🎙️ Nama Suara</span>
+      <div>🎙️ Nama Suara</div>
       <select class="rp-select" id="voiceSelect"><option value="21m00Tcm4TlvDq8ikWAM">Loading...</option></select>
     </div>
     <div class="rp-row">
-      <span>🗣️ Mode Bicara<small>Otomatis: diem 2 dtk -> AI balas.<br>Manual: klik bicara / klik berhenti.</small></span>
+      <div>🗣️ Mode Bicara<small>Otomatis: diem 2 dtk -> AI balas.<br>Manual: klik bicara / klik berhenti.</small></div>
       <div class="rp-mode">
         <button id="modeOtomatisBtn" class="on" onclick="setMode('otomatis')">Otomatis</button>
         <button id="modeManualBtn" onclick="setMode('manual')">Manual</button>
       </div>
     </div>
     <div class="rp-row">
-      <span>🗑️ Hapus Chat<small>Pilih pesan, lalu hapus.</small></span>
+      <div>🗑️ Hapus Chat<small>Pilih pesan, lalu hapus.</small></div>
       <button class="rp-toggle" onclick="mulaiPilih()">Pilih</button>
     </div>
     <button class="rp-big" id="bicaraBigBtn" onclick="klikBicaraUtama()">🎤 Klik Bicara</button>
@@ -182,7 +184,7 @@ body{background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Se
 <script>
 const audio = document.getElementById('bgMusic');
 const voiceAudio = document.getElementById('voiceAudio');
-const SILENT_WAV = 'data:audio/wav;base64,[STRIPPED]';
+const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 let sedangKirim = false;
 let gambarAktif = '';
 let judulAktif = 'Gambar dari Admin';
@@ -199,19 +201,26 @@ let modeStop = 'kirim';
 let audioCtx = null, analyser = null, micStream = null, rafId = null;
 let pilihAktif = false;
 let audioTerbuka = false;
+
+function siapkanAvatarCepat(){
+  const box = document.getElementById('fullAvatarBox');
+  if(box && typeof THREE !== 'undefined'){
+    initRenderer(box);
+    muatModelAvatar();
+    if(!av.raf) loopAvatar();
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   loadVoices();
   muatRiwayat();
   jadwalHapusTengahMalam();
-  setTimeout(()=>{
-    const box = document.getElementById('fullAvatarBox');
-    if(box && typeof THREE !== 'undefined'){
-      initRenderer(box);
-      muatModelAvatar();
-      if(!av.raf) loopAvatar();
-    }
-  }, 800);
+  siapkanAvatarCepat();
 });
+window.addEventListener('load', () => {
+  siapkanAvatarCepat();
+});
+
 function setStatus(t){ document.getElementById('rpStatus').textContent = t; const fa = document.getElementById('faStatus'); if(fa) fa.textContent = t; }
 function toggleRobotPanel(){ document.getElementById('robotPanel').classList.toggle('open'); }
 function bukaKunciAudio(){
@@ -283,109 +292,208 @@ async function loadVoices(){
     sel.innerHTML = '<option value="21m00Tcm4TlvDq8ikWAM">Uni Rachel - Cewek Jernih</option><option value="pNInz6obpgDQGcFmaJgB">Uda Adam - Cowok Tegas</option>';
   }
 }
-let av = { scene:null, camera:null, renderer:null, model:null, raf:0, rendererSiap:false, modelMuat:false, modelSiap:false, mouthMesh:null, jawBone:null };
+
+let av = {
+  scene:null, camera:null, renderer:null, model:null, pivot:null,
+  raf:0, rendererSiap:false, modelMuat:false, modelSiap:false,
+  mouthMeshes:[], jawBone:null, headBone:null,
+  focusTarget:new THREE.Vector3(0, 1.35, 0),
+  focusCamPos:new THREE.Vector3(0, 1.38, 1.35)
+};
 let lagiNgomongAvatar = false;
-function setLabelAvatar(t){ const l = document.getElementById('avatarLabel'); if(l) l.textContent = t; const fa = document.getElementById('faLabel'); if(fa) fa.textContent = t; }
+
+function setLabelAvatar(t){
+  const l = document.getElementById('avatarLabel');
+  if(l) l.textContent = t;
+  const fa = document.getElementById('faLabel');
+  if(fa) fa.textContent = t;
+}
+
+function aturKameraSetengahBadan(){
+  if(!av.camera) return;
+  av.camera.position.copy(av.focusCamPos);
+  av.camera.lookAt(av.focusTarget);
+  av.camera.updateProjectionMatrix();
+}
+
+function kalibrasiSetengahBadan(){
+  if(!av.model) return;
+  av.model.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(av.model);
+  if(box.isEmpty()) return;
+  const size = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  box.getSize(size);
+  box.getCenter(center);
+
+  // Fokus dari setengah badan (sekitar 48% tinggi model) ke atas sampai ubun-ubun (100% tinggi)
+  const yBawah = box.min.y + size.y * 0.46;
+  const yAtas = box.max.y + size.y * 0.06;
+  const yTengah = (yBawah + yAtas) * 0.5;
+  const tinggiFokus = Math.max(0.45, yAtas - yBawah);
+
+  const fovRad = (av.camera ? av.camera.fov : 35) * Math.PI / 180;
+  const jarak = (tinggiFokus * 0.62) / Math.tan(fovRad / 2);
+
+  av.focusTarget.set(center.x, yTengah, center.z);
+  av.focusCamPos.set(center.x, yTengah + tinggiFokus * 0.05, center.z + Math.max(0.75, jarak));
+  aturKameraSetengahBadan();
+}
+
 function initRenderer(box){
   if(av.rendererSiap){
     if(box && av.renderer && av.renderer.domElement.parentNode !== box) box.appendChild(av.renderer.domElement);
     if(box && box.clientWidth && box.clientHeight){
       av.renderer.setSize(box.clientWidth, box.clientHeight);
       av.camera.aspect = box.clientWidth / box.clientHeight;
-      av.camera.updateProjectionMatrix();
+      aturKameraSetengahBadan();
     }
     return true;
   }
   if(typeof THREE === 'undefined' || !THREE.GLTFLoader){ setLabelAvatar('● Avatar gagal dimuat'); return false; }
-  const h = (box && box.clientHeight) ? box.clientHeight : 260;
-  const w = (box && box.clientWidth) ? box.clientWidth : 320;
+  const h = (box && box.clientHeight) ? box.clientHeight : 360;
+  const w = (box && box.clientWidth) ? box.clientWidth : 360;
   av.scene = new THREE.Scene();
-  av.camera = new THREE.PerspectiveCamera(35, w/h, 0.1, 100);
-  av.camera.position.set(0, 1.0, 1.9);
-  av.camera.lookAt(0, 1.0, 0);
-  av.renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
-  av.renderer.setPixelRatio(1);
+  av.camera = new THREE.PerspectiveCamera(35, w/h, 0.05, 100);
+  aturKameraSetengahBadan();
+  av.renderer = new THREE.WebGLRenderer({antialias:true, alpha:true, powerPreference:'high-performance'});
+  av.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   av.renderer.setSize(w, h);
+  if(THREE.sRGBEncoding) av.renderer.outputEncoding = THREE.sRGBEncoding;
   box.appendChild(av.renderer.domElement);
-  av.scene.add(new THREE.AmbientLight(0xffffff, 0.9));
-  const lampu = new THREE.DirectionalLight(0xffffff, 1.2);
-  lampu.position.set(1,2,3); av.scene.add(lampu);
+  av.scene.add(new THREE.AmbientLight(0xffffff, 1.0));
+  const lampuDepan = new THREE.DirectionalLight(0xffffff, 1.25);
+  lampuDepan.position.set(0.8, 2.0, 2.5);
+  av.scene.add(lampuDepan);
+  const lampuAksen = new THREE.DirectionalLight(0x88ffcf, 0.45);
+  lampuAksen.position.set(-1.5, 1.2, 1.5);
+  av.scene.add(lampuAksen);
   av.rendererSiap = true;
   return true;
 }
+
 function muatModelAvatar(){
   if(av.modelMuat || av.modelSiap) return;
   av.modelMuat = true;
+  if(typeof THREE === 'undefined' || !THREE.GLTFLoader){ av.modelMuat = false; return; }
+  setLabelAvatar('● Uni RG - Memuat avatar...');
   const loader = new THREE.GLTFLoader();
   loader.load('https://huggingface.co/spaces/Defarel/Rumah-Gadang-AI/resolve/main/avatar_chat_ai.glb', function(gltf){
     av.model = gltf.scene;
     av.model.position.set(0, 0, 0);
     av.model.scale.set(1, 1, 1);
-    av.scene.add(av.model);
+    av.mouthMeshes = [];
+    av.jawBone = null;
+    av.headBone = null;
+
     av.model.traverse((o)=>{
       if(o.isBone){
-        const n = o.name.toLowerCase();
-        if(n.includes('jaw') || n.includes('chin') || n.includes('mouth')) av.jawBone = o;
-        if((n.includes('upperarm') || n.includes('shoulder') || (n.includes('rightarm') && !n.includes('fore'))) && n.includes('right')) o.rotation.set(0,0,-2.4);
-        if((n.includes('upperarm') || n.includes('shoulder') || (n.includes('leftarm') && !n.includes('fore'))) && n.includes('left')) o.rotation.set(0,0,2.4);
-        if(n.includes('fore')) o.rotation.set(-0.3,0,0);
+        const n = (o.name || '').toLowerCase();
+        if(!av.jawBone && (n.includes('jaw') || n.includes('chin') || n.includes('mouth'))) av.jawBone = o;
+        if(!av.headBone && (n.includes('head') || n.includes('neck'))) av.headBone = o;
+        if((n.includes('upperarm') || n.includes('shoulder') || (n.includes('rightarm') && !n.includes('fore'))) && n.includes('right')) o.rotation.set(0,0,-2.35);
+        if((n.includes('upperarm') || n.includes('shoulder') || (n.includes('leftarm') && !n.includes('fore'))) && n.includes('left')) o.rotation.set(0,0,2.35);
+        if(n.includes('fore')) o.rotation.set(-0.35,0,0);
       }
-      if(o.isMesh && o.morphTargetDictionary){
+      if(o.isMesh && o.morphTargetDictionary && o.morphTargetInfluences){
         const keys = Object.keys(o.morphTargetDictionary);
         if(keys.length > 0){
-          if(!av.mouthMesh || keys.length > Object.keys(av.mouthMesh.morphTargetDictionary).length){
-            av.mouthMesh = o;
-            console.log('MUKA KETEMU:', o.name, keys);
-          }
+          av.mouthMeshes.push(o);
         }
       }
     });
-    av.modelSiap = true; av.modelMuat = false;
-  }, undefined, function(){ av.modelMuat = false; setLabelAvatar('● Avatar gagal dimuat'); });
+
+    av.scene.add(av.model);
+    kalibrasiSetengahBadan();
+    av.modelSiap = true;
+    av.modelMuat = false;
+    setLabelAvatar(lagiNgomongAvatar ? '● Uni RG - Lagi Ngomong...' : '● Uni RG - Lagi Dengerin...');
+  }, undefined, function(){
+    av.modelMuat = false;
+    setLabelAvatar('● Avatar gagal dimuat');
+  });
 }
+
+function terapkanGerakMulut(buka){
+  const polaMulut = /(jaw|mouth|viseme|lip|aa|oh|ee|smile|open|vowel)/i;
+  av.mouthMeshes.forEach((m)=>{
+    const dict = m.morphTargetDictionary;
+    const inf = m.morphTargetInfluences;
+    if(!dict || !inf) return;
+    for(let k in dict){
+      const idx = dict[k];
+      if(polaMulut.test(k)){
+        if(/viseme_o|oh|round/i.test(k)) inf[idx] = buka * 0.45;
+        else if(/viseme_e|ee|smile/i.test(k)) inf[idx] = buka * 0.25;
+        else inf[idx] = buka;
+      }
+    }
+  });
+}
+
+function resetGerakMulut(){
+  const polaMulut = /(jaw|mouth|viseme|lip|aa|oh|ee|smile|open|vowel)/i;
+  av.mouthMeshes.forEach((m)=>{
+    const dict = m.morphTargetDictionary;
+    const inf = m.morphTargetInfluences;
+    if(!dict || !inf) return;
+    for(let k in dict){
+      if(polaMulut.test(k)) inf[dict[k]] = 0;
+    }
+  });
+}
+
 function loopAvatar(){
   av.raf = requestAnimationFrame(loopAvatar);
-  if(av.model){
+  if(av.model && av.scene && av.camera){
     const t = Date.now();
     if(lagiNgomongAvatar){
-      const buka = Math.abs(Math.sin(t*0.018)) * 0.7 + Math.abs(Math.sin(t*0.041)) * 0.3;
-      if(av.mouthMesh){
-        const dict = av.mouthMesh.morphTargetDictionary;
-        const inf = av.mouthMesh.morphTargetInfluences;
-        const namaMulut = ['viseme_aa','viseme_A','jawOpen','mouthOpen','mouth_open','A','aa','jaw_open','MouthOpen'];
-        namaMulut.forEach(nm=>{
-          if(dict[nm] !== undefined) inf[dict[nm]] = buka;
-        });
-        if(dict['viseme_O'] !== undefined) inf[dict['viseme_O']] = buka * 0.3;
-        if(dict['viseme_E'] !== undefined) inf[dict['viseme_E']] = buka * 0.2;
-      }
+      // Ritme bicara alami (suku kata + jeda napas)
+      const ritme = Math.max(0, Math.sin(t * 0.016)) * 0.65 + Math.max(0, Math.sin(t * 0.037 + 1.1)) * 0.35;
+      const jeda = (Math.sin(t * 0.0042) > -0.78) ? 1 : 0.12;
+      const buka = Math.min(1, ritme * jeda);
+
+      terapkanGerakMulut(buka);
       if(av.jawBone){
-        av.jawBone.rotation.x = buka * 0.35;
+        av.jawBone.rotation.x = buka * 0.32;
       }
-      av.model.rotation.y = Math.sin(t*0.003) * 0.08;
+      if(av.headBone){
+        av.headBone.rotation.x = Math.sin(t * 0.008) * 0.055 + buka * 0.03;
+        av.headBone.rotation.y = Math.sin(t * 0.0045) * 0.09;
+      }
+      // Gerakan tubuh bagian atas biar tetap kelihatan hidup & kayak ngomong walau tanpa morph/jaw
+      av.model.position.y = Math.abs(Math.sin(t * 0.011)) * 0.012;
+      av.model.rotation.x = Math.sin(t * 0.007) * 0.025;
+      av.model.rotation.y = Math.sin(t * 0.0035) * 0.11;
     } else {
-      if(av.mouthMesh){
-        const dict = av.mouthMesh.morphTargetDictionary;
-        const inf = av.mouthMesh.morphTargetInfluences;
-        for(let k in dict) inf[dict[k]] = 0;
-      }
+      resetGerakMulut();
       if(av.jawBone) av.jawBone.rotation.x = 0;
-      av.model.rotation.y = Math.sin(t*0.001) * 0.12;
+      if(av.headBone){
+        av.headBone.rotation.x = Math.sin(t * 0.0018) * 0.02;
+        av.headBone.rotation.y = Math.sin(t * 0.0012) * 0.05;
+      }
+      av.model.position.y = Math.sin(t * 0.002) * 0.005;
+      av.model.rotation.x = 0;
+      av.model.rotation.y = Math.sin(t * 0.0012) * 0.08;
     }
   }
-  if(av.renderer) av.renderer.render(av.scene, av.camera);
+  if(av.renderer && av.scene && av.camera) av.renderer.render(av.scene, av.camera);
 }
+
 function munculinAvatar(){
   const full = document.getElementById('fullAvatar');
   if(full) full.classList.add('open');
   const box = document.getElementById('fullAvatarBox');
   if(!box) return;
-  setLabelAvatar('● Uni RG - Lagi Dengerin...');
   if(!initRenderer(box)) return;
-  if(av.camera){ av.camera.position.set(0, 1.0, 1.9); av.camera.lookAt(0, 1.0, 0); }
+  if(!av.model && !av.modelMuat) muatModelAvatar();
+  if(!av.raf) loopAvatar();
+  aturKameraSetengahBadan();
+  setLabelAvatar(av.modelSiap ? (lagiNgomongAvatar ? '● Uni RG - Lagi Ngomong...' : '● Uni RG - Lagi Dengerin...') : '● Uni RG - Memuat avatar...');
   const rp = document.getElementById('robotPanel');
   if(rp) rp.classList.remove('open');
 }
+
 function sembunyiinAvatar(){
   const full = document.getElementById('fullAvatar');
   if(full) full.classList.remove('open');
@@ -393,14 +501,16 @@ function sembunyiinAvatar(){
   if(box) box.style.display = 'none';
   lagiNgomongAvatar = false;
 }
+
 window.addEventListener('resize', () => {
   const box = document.getElementById('fullAvatarBox');
   if(av.rendererSiap && box && box.clientWidth && box.clientHeight){
     av.renderer.setSize(box.clientWidth, box.clientHeight);
     av.camera.aspect = box.clientWidth/box.clientHeight;
-    av.camera.updateProjectionMatrix();
+    aturKameraSetengahBadan();
   }
 });
+
 let ttsUrlAktif = null;
 function akhiriNgomong(btn){
   sedangNgomongAI = false;

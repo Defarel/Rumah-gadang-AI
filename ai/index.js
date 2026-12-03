@@ -201,6 +201,7 @@ let modeStop = 'kirim';
 let audioCtx = null, analyser = null, micStream = null, rafId = null;
 let pilihAktif = false;
 let audioTerbuka = false;
+let lagiBukaMic = false, idSuara = 0, sesiBicara = 0, btnAktif = null;
 
 function siapkanAvatarCepat(){
   const box = document.getElementById('fullAvatarBox');
@@ -253,6 +254,9 @@ function setMode(m){
   document.getElementById('modeManualBtn').classList.toggle('on', m==='manual');
   setStatus(m==='otomatis' ? 'Mode Otomatis: ngomong aja, diem -> AI balas.' : 'Mode Manual: Klik Bicara, ngomong, Klik Berhenti.');
   if(sedangBicara) stopRekam('buang');
+  if(sedangBicaraModeAktif) setTimeout(()=>{
+    if(sedangBicaraModeAktif && !sedangNgomongAI && !sedangKirim) startRekam();
+  }, 300);
 }
 function getVoiceId(){
   const sel = document.getElementById('voiceSelect');
@@ -279,6 +283,7 @@ async function loadVoices(){
   try{
     const r = await fetch('/api/voices');
     const d = await r.json();
+    if(!d.ok || !d.voices || !d.voices.length) throw new Error('Daftar suara kosong');
     if(d.ok && d.voices && d.voices.length){
       sel.innerHTML = '';
       d.voices.slice(0,20).forEach(v=>{
@@ -439,6 +444,7 @@ function resetGerakMulut(){
 
 function loopAvatar(){
   av.raf = requestAnimationFrame(loopAvatar);
+  if(!document.getElementById('fullAvatar').classList.contains('open')) return;
   if(av.model && av.scene && av.camera){
     const t = Date.now();
     if(lagiNgomongAvatar){
@@ -520,6 +526,9 @@ function lanjutDengar(){
 }
 async function ngomong(teks, btn){
   if(!teks) return;
+  const id = ++idSuara;
+  akhiriNgomong(btnAktif);
+  btnAktif = btn;
   try{ voiceAudio.pause(); voiceAudio.onended = null; voiceAudio.onerror = null; }catch(e){}
   if(ttsUrlAktif){ URL.revokeObjectURL(ttsUrlAktif); ttsUrlAktif = null; }
   if(!audio.paused) audio.pause();
@@ -535,12 +544,14 @@ async function ngomong(teks, btn){
     });
     if(!res.ok) throw new Error('Voice gagal Bos');
     const blob = await res.blob();
+    if(id !== idSuara) return;
     ttsUrlAktif = URL.createObjectURL(blob);
     voiceAudio.src = ttsUrlAktif;
     voiceAudio.onended = ()=>{ akhiriNgomong(btn); lanjutDengar(); };
     voiceAudio.onerror = ()=>{ akhiriNgomong(btn); lanjutDengar(); };
     await voiceAudio.play();
   }catch(e){
+    if(id !== idSuara) return;
     akhiriNgomong(btn);
     setStatus('Suara gagal diputar: ' + (e.message || 'autoplay diblokir'));
     lanjutDengar();
@@ -550,6 +561,9 @@ function klikBicaraUtama(){
   const big = document.getElementById('bicaraBigBtn');
   if(sedangBicaraModeAktif){
     sedangBicaraModeAktif = false;
+    sesiBicara++;
+    idSuara++;
+    akhiriNgomong(btnAktif);
     big.textContent = '🎤 Klik Bicara';
     big.classList.remove('stop');
     document.getElementById('robotBtn').classList.remove('aktif');
@@ -557,7 +571,6 @@ function klikBicaraUtama(){
     sembunyiinAvatar();
     stopRekam(modeBicara==='manual' ? 'kirim' : 'buang');
     try{ voiceAudio.pause(); }catch(e){}
-    if(sedangNgomongAI) akhiriNgomong(null);
     setStatus(modeBicara==='manual' ? 'Bicara berhenti. Merekam dikirim ke AI.' : 'Bicara OFF. Robot berhenti dengerin.');
     return;
   }
@@ -581,9 +594,16 @@ function pilihMime(){
   return '';
 }
 async function startRekam(){
-  if(sedangBicara) return;
+  if(sedangBicara || lagiBukaMic) return;
+  lagiBukaMic = true;
   try{
     micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    lagiBukaMic = false;
+    if(!sedangBicaraModeAktif){
+      micStream.getTracks().forEach(t=>t.stop());
+      micStream = null;
+      return;
+    }
     rekamanChunks = [];
     modeStop = 'kirim';
     const mime = pilihMime();
@@ -607,6 +627,7 @@ async function startRekam(){
     sedangBicara = true;
     if(modeBicara==='otomatis') mulaiDeteksiDiem();
   }catch(e){
+    lagiBukaMic = false;
     alert('Mic gak bisa dibuka Bos. Izinin mic dulu ya. ' + e.message);
     sedangBicara = false;
     sedangBicaraModeAktif = false;
@@ -656,6 +677,7 @@ function stopAnalyser(){
   analyser = null;
 }
 async function kirimSuaraKeAI(blob, mime){
+  const sesi = sesiBicara;
   setStatus('⏳ Dengerin... AI lagi mikir...');
   try{
     const ext = (mime || '').indexOf('mp4') >= 0 ? 'mp4' : ((mime || '').indexOf('ogg') >= 0 ? 'ogg' : 'webm');
@@ -663,9 +685,11 @@ async function kirimSuaraKeAI(blob, mime){
     form.append('audio', blob, 'rekaman.' + ext);
     const r = await fetch('/api/stt', { method: 'POST', body: form });
     const d = await r.json();
+    if(sesi !== sesiBicara) return;
     if(d.ok && d.text){
       document.getElementById('userInput').value = d.text;
-      await handleSend();
+      if(sedangKirim) setStatus('Masih memproses pesan sebelumnya. Klik kirim nanti Bos.');
+      else await handleSend();
     } else {
       setStatus('Gagal denger Bos, coba ngomong lagi.');
       lanjutDengar();
@@ -764,6 +788,7 @@ function ambilKonteks(maks){
 const POLA_GAMBAR = /(gambarkan|buat(kan)? gambar|bikin(kan|in)? gambar|buat(kan)? (ilustrasi|logo|poster)|lukis(kan)?|generate (gambar|image)|gambar(in)? (dong|kan)|create (an )?image|draw )/i;
 async function handleSend(){
   if (sedangKirim) return;
+  const sesi = sesiBicara;
   bukaKunciAudio();
   const inputEl = document.getElementById('userInput');
   const chatBox = document.getElementById('chatBox');
@@ -788,7 +813,7 @@ async function handleSend(){
       delete loadingDiv.dataset.loading;
       const btn = tambahTombolSuara(loadingDiv, data.reply);
       setLoading(false);
-      if(autoSpeak) ngomong(data.reply, btn);
+      if(autoSpeak && sesi === sesiBicara) ngomong(data.reply, btn);
       else lanjutDengar();
     } else throw new Error(data.error || 'Respon tidak diketahui Bos.');
   } catch(e) {
@@ -803,6 +828,7 @@ async function handleSend(){
 async function kirimPermintaanGambar(prompt, loadingDiv){
   const chatBox = document.getElementById('chatBox');
   let cek = null, timeoutPolling = null;
+  const sesi = sesiBicara;
   const selesai = ()=>{
     if(cek) clearInterval(cek);
     if(timeoutPolling) clearTimeout(timeoutPolling);
@@ -830,7 +856,7 @@ async function kirimPermintaanGambar(prompt, loadingDiv){
           delete loadingDiv.dataset.loading;
           if (hasil.gambar && typeof hasil.gambar === 'string' && /^https?:\\/\\//i.test(hasil.gambar)) {
             isiGambar(loadingDiv, hasil.gambar, 'Gambar: ' + prompt);
-            if(autoSpeak) ngomong('Gambarnyo sudah jadi, Dunsanak. Silakan dilihat.');
+            if(autoSpeak && sesi === sesiBicara) ngomong('Gambarnyo sudah jadi, Dunsanak. Silakan dilihat.');
           } else if (hasil.gambar) {
             isiTeks(loadingDiv, String(hasil.gambar));
           } else {
